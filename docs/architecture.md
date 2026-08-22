@@ -110,12 +110,25 @@ render colored, typed shift cells.
 
 ## The Lovelace card ships as plain JS; TypeScript source is the maintained mirror
 
-`www/shift-calendar-card.js` is a dependency-free native Web Component
+`dist/shift-calendar-card.js` is a dependency-free native Web Component
 (no Lit, no framework) so HACS can install it as a single static file
 with zero build step. `src/shift-calendar-card.ts` is the typed source
 of truth for future changes; `package.json`'s `build` script (esbuild)
-regenerates `www/shift-calendar-card.js` from it. Keep both in sync when
+regenerates `dist/shift-calendar-card.js` from it. Keep both in sync when
 changing card behavior.
+
+## The integration and the card are two separate HACS repository entries
+
+HACS treats a repository as exactly one category per "Add custom
+repository" entry — Integration, or Plugin (Dashboard) — it doesn't
+auto-detect and install both from a single add, even though this repo's
+`custom_components/shift_calendar/` and `dist/shift-calendar-card.js`
+happily coexist. The card file therefore lives in `dist/` (checked by
+HACS's Plugin file resolution before the repo root) rather than `www/`,
+which HACS never scans at all — installing via HACS Integration alone
+silently skips the card. To get both, the same repository URL is added
+twice in HACS: once as **Integration**, once as **Dashboard**. See the
+[README](../README.md#installation) for the exact steps.
 
 ## Security posture
 

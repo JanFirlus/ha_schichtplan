@@ -1,8 +1,8 @@
 /**
  * TypeScript source for shift-calendar-card.
  *
- * Build with `npm run build` (esbuild) to produce www/shift-calendar-card.js.
- * The shipped www/ file is the maintained build output; keep this source in
+ * Build with `npm run build` (esbuild) to produce dist/shift-calendar-card.js.
+ * The shipped dist/ file is the maintained build output; keep this source in
  * sync when changing behaviour so a future CI build stays reproducible.
  */
 import type { HomeAssistant, PersonInfo, ShiftCalendarCardConfig, ShiftEventDto } from "./types";

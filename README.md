@@ -37,18 +37,24 @@ card.
 
 ### Via HACS (recommended)
 
+HACS treats a repository as one category per "Custom repositories" entry
+— it does **not** install both the integration and the card from a
+single add. Add this repo **twice**, once per category:
+
 1. HACS → Integrations → ⋮ → Custom repositories → add
    `https://github.com/JanFirlus/ha_schichtplan` as type **Integration**.
-2. Install **Shift Calendar**, then restart Home Assistant.
-3. HACS will also make `shift-calendar-card.js` available; add it as a
-   Lovelace resource if it isn't picked up automatically
+   Install **Shift Calendar**, then restart Home Assistant.
+2. HACS → Frontend → ⋮ → Custom repositories → add the same URL,
+   `https://github.com/JanFirlus/ha_schichtplan`, as type **Dashboard**.
+   Install **Shift Calendar**.
+3. Add it as a Lovelace resource if it isn't picked up automatically
    (**Settings → Dashboards → ⋮ → Resources**), URL
    `/hacsfiles/ha_schichtplan/shift-calendar-card.js`, type **JavaScript module**.
 
 ### Manual
 
 1. Copy `custom_components/shift_calendar/` into your HA `config/custom_components/`.
-2. Copy `www/shift-calendar-card.js` into `config/www/`.
+2. Copy `dist/shift-calendar-card.js` into `config/www/`.
 3. Add it as a Lovelace resource: `/local/shift-calendar-card.js`, type **JavaScript module**.
 4. Restart Home Assistant.
 
@@ -289,7 +295,7 @@ The Lovelace card's TypeScript source lives in `src/`; build it with:
 
 ```bash
 npm install
-npm run build   # -> www/shift-calendar-card.js
+npm run build   # -> dist/shift-calendar-card.js
 npm run typecheck
 ```
 

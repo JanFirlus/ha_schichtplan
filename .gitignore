@@ -10,7 +10,6 @@ htmlcov/
 .coverage
 
 node_modules/
-dist/
 *.tsbuildinfo
 
 .vscode/

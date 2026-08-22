@@ -74,3 +74,57 @@ set_override:
       required: false
       selector:
         text:
+
+add_manual_event:
+  fields:
+    person_id:
+      required: true
+      selector:
+        text:
+    summary:
+      required: true
+      selector:
+        text:
+    start:
+      required: true
+      selector:
+        datetime:
+    end:
+      required: true
+      selector:
+        datetime:
+    all_day:
+      required: false
+      selector:
+        boolean:
+    shift_id:
+      required: false
+      selector:
+        text:
+    location:
+      required: false
+      selector:
+        text:
+    description:
+      required: false
+      selector:
+        text:
+    color:
+      required: false
+      selector:
+        text:
+    icon:
+      required: false
+      selector:
+        icon:
+
+remove_manual_event:
+  fields:
+    person_id:
+      required: true
+      selector:
+        text:
+    event_id:
+      required: true
+      selector:
+        text:

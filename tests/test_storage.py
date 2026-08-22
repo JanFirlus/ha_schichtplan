@@ -1,7 +1,12 @@
 """Tests for the Store-backed persistence layer."""
 from __future__ import annotations
 
-from custom_components.shift_calendar.models import EventOverride, ICSSourceConfig, ShiftTypeConfig
+from custom_components.shift_calendar.models import (
+    EventOverride,
+    ICSSourceConfig,
+    ManualEvent,
+    ShiftTypeConfig,
+)
 from custom_components.shift_calendar.storage import ShiftCalendarStore
 
 
@@ -40,3 +45,34 @@ async def test_custom_shift_types_persist(hass):
         [ShiftTypeConfig(id="standby", name="Bereitschaft", keywords=["Bereitschaft"])]
     )
     assert store.custom_shift_types[0].id == "standby"
+
+
+async def test_manual_events_add_and_remove(hass):
+    store = ShiftCalendarStore(hass, "entry_4")
+    await store.async_load()
+    event = ManualEvent(
+        id="evt1",
+        summary="Frühschicht",
+        start="2026-08-24T06:00:00+02:00",
+        end="2026-08-24T14:00:00+02:00",
+        shift_id="early",
+    )
+    await store.async_add_manual_event(event)
+    assert len(store.manual_events) == 1
+    assert store.manual_events[0].summary == "Frühschicht"
+
+    await store.async_remove_manual_event("evt1")
+    assert store.manual_events == []
+
+
+async def test_manual_event_add_replaces_same_id(hass):
+    store = ShiftCalendarStore(hass, "entry_5")
+    await store.async_load()
+    await store.async_add_manual_event(
+        ManualEvent(id="evt1", summary="Früh", start="2026-08-24T06:00:00+02:00", end="2026-08-24T14:00:00+02:00")
+    )
+    await store.async_add_manual_event(
+        ManualEvent(id="evt1", summary="Spät", start="2026-08-24T14:00:00+02:00", end="2026-08-24T22:00:00+02:00")
+    )
+    assert len(store.manual_events) == 1
+    assert store.manual_events[0].summary == "Spät"

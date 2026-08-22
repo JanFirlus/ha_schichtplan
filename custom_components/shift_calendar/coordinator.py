@@ -38,13 +38,14 @@ from .const import (
     EVENT_SHIFT_STARTED,
     EVENT_WINDOW_FUTURE_DAYS,
     EVENT_WINDOW_PAST_DAYS,
+    MANUAL_SOURCE_ID,
     MIN_UPDATE_INTERVAL_MINUTES,
     SOURCE_TYPE_FILE,
     TRIGGER_LOOKAHEAD_DAYS,
 )
 from .exceptions import AuthenticationError, ParsingError, SourceUnavailableError
 from .ics_parser import parse_ics
-from .models import EventOverride, ICSSourceConfig, ShiftEvent, ShiftTypeConfig
+from .models import EventOverride, ICSSourceConfig, ManualEvent, ShiftEvent, ShiftTypeConfig
 from .shift_detection import build_keyword_rules, detect_shift
 from .storage import ShiftCalendarStore
 
@@ -89,15 +90,16 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
         except (zoneinfo.ZoneInfoNotFoundError, ValueError, TypeError):
             return dt_util.DEFAULT_TIME_ZONE
 
-    def _shift_type_rules(self):
+    def _all_shift_types(self) -> list[ShiftTypeConfig]:
         shift_types = [ShiftTypeConfig.from_dict(item) for item in DEFAULT_SHIFT_TYPES]
         shift_types.extend(self.store.custom_shift_types)
-        return build_keyword_rules(shift_types)
+        return shift_types
+
+    def _shift_type_rules(self):
+        return build_keyword_rules(self._all_shift_types())
 
     async def _async_update_data(self) -> list[ShiftEvent]:
         sources = self.store.sources
-        if not sources:
-            return self.data or []
 
         now = dt_util.utcnow()
         window_start = now - timedelta(days=EVENT_WINDOW_PAST_DAYS)
@@ -106,7 +108,7 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
         overrides = self.store.overrides
 
         all_events: list[ShiftEvent] = []
-        any_success = False
+        any_success = not sources  # nothing to fail if there are no ICS sources at all
         errors: list[str] = []
 
         for source in sources:
@@ -172,6 +174,31 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
 
         if not any_success:
             raise UpdateFailed("; ".join(errors) or "All ICS sources unavailable")
+
+        shift_types_by_id = {shift_type.id: shift_type for shift_type in self._all_shift_types()}
+        for manual in self.store.manual_events:
+            shift_type = shift_types_by_id.get(manual.shift_id) if manual.shift_id else None
+            all_events.append(
+                ShiftEvent(
+                    person_id=self.person_id,
+                    person_name=self.person_name,
+                    source_id=MANUAL_SOURCE_ID,
+                    uid=f"{MANUAL_SOURCE_ID}:{manual.id}",
+                    original_uid=manual.id,
+                    recurrence_id=None,
+                    summary=manual.summary,
+                    description=manual.description,
+                    location=manual.location,
+                    start=datetime.fromisoformat(manual.start),
+                    end=datetime.fromisoformat(manual.end),
+                    all_day=manual.all_day,
+                    shift_id=manual.shift_id,
+                    shift_name=shift_type.name if shift_type else None,
+                    shift_category=shift_type.category if shift_type else None,
+                    color=manual.color or (shift_type.color if shift_type else None),
+                    icon=manual.icon or (shift_type.icon if shift_type else None),
+                )
+            )
 
         all_events = [event for event in all_events if not event.ignored]
         all_events.sort(key=lambda event: event.start)
@@ -300,6 +327,14 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
 
     async def async_clear_overrides(self) -> None:
         await self.store.async_clear_overrides()
+        await self.async_request_refresh()
+
+    async def async_add_manual_event(self, event: ManualEvent) -> None:
+        await self.store.async_add_manual_event(event)
+        await self.async_request_refresh()
+
+    async def async_remove_manual_event(self, event_id: str) -> None:
+        await self.store.async_remove_manual_event(event_id)
         await self.async_request_refresh()
 
 

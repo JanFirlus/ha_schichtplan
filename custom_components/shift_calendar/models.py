@@ -176,6 +176,56 @@ class EventOverride:
 
 
 @dataclass(slots=True)
+class ManualEvent:
+    """A shift/event entered directly in Home Assistant, with no ICS source.
+
+    Lets a person's calendar be populated (fully, or in addition to an
+    ICS import) without ever configuring an ICS source, e.g. for someone
+    whose schedule isn't published anywhere machine-readable.
+    """
+
+    id: str
+    summary: str
+    start: str  # ISO datetime
+    end: str  # ISO datetime
+    all_day: bool = False
+    description: str | None = None
+    location: str | None = None
+    shift_id: str | None = None
+    color: str | None = None
+    icon: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "summary": self.summary,
+            "start": self.start,
+            "end": self.end,
+            "all_day": self.all_day,
+            "description": self.description,
+            "location": self.location,
+            "shift_id": self.shift_id,
+            "color": self.color,
+            "icon": self.icon,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "ManualEvent":
+        return cls(
+            id=data["id"],
+            summary=data["summary"],
+            start=data["start"],
+            end=data["end"],
+            all_day=data.get("all_day", False),
+            description=data.get("description"),
+            location=data.get("location"),
+            shift_id=data.get("shift_id"),
+            color=data.get("color"),
+            icon=data.get("icon"),
+        )
+
+
+@dataclass(slots=True)
 class ShiftEvent:
     """A single, fully resolved calendar/shift occurrence.
 

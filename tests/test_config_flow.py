@@ -50,6 +50,17 @@ async def test_duplicate_person_name_aborts(hass):
     assert result["reason"] == "already_configured"
 
 
+async def test_no_import_source_type_creates_entry_without_source(hass):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], _USER_INPUT)
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**_SOURCE_INPUT, "source_type": "none", "url": ""}
+    )
+    assert result["type"] == "create_entry"
+    assert "initial_source" not in result["data"]
+
+
 async def test_empty_source_shows_error(hass):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], _USER_INPUT)

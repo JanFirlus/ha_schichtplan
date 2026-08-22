@@ -44,6 +44,8 @@
           "add_source": "Add ICS source",
           "remove_source": "Remove ICS source",
           "add_shift_type": "Add shift type",
+          "add_manual_event": "Add manual shift/event",
+          "remove_manual_event": "Remove manual shift/event",
           "clear_overrides": "Clear all overrides"
         }
       },
@@ -87,6 +89,25 @@
           "category": "Category"
         }
       },
+      "add_manual_event": {
+        "title": "Add manual shift/event",
+        "description": "Enter a shift or event directly, with no ICS source involved.",
+        "data": {
+          "summary": "Title",
+          "start": "Start",
+          "end": "End",
+          "all_day": "All-day",
+          "shift_id": "Shift type",
+          "location": "Location",
+          "description": "Description"
+        }
+      },
+      "remove_manual_event": {
+        "title": "Remove manual shift/event",
+        "data": {
+          "event_ids": "Entries to remove"
+        }
+      },
       "clear_overrides": {
         "title": "Clear all overrides",
         "data": {
@@ -96,10 +117,12 @@
     },
     "error": {
       "invalid_source": "Please provide a valid URL or file path.",
-      "invalid_shift_type": "Please provide a name and at least one keyword."
+      "invalid_shift_type": "Please provide a name and at least one keyword.",
+      "invalid_manual_event": "Please provide a title and valid start/end times."
     },
     "abort": {
-      "no_sources": "This person has no configured ICS sources."
+      "no_sources": "This person has no configured ICS sources.",
+      "no_manual_events": "This person has no manually entered shifts/events."
     }
   },
   "entity": {
@@ -149,6 +172,30 @@
         "category": { "name": "Category", "description": "New category." },
         "ignored": { "name": "Ignore", "description": "Hide this event from the calendar." },
         "label": { "name": "Label", "description": "Custom label, overrides the name." }
+      }
+    },
+    "add_manual_event": {
+      "name": "Add manual event",
+      "description": "Adds a shift or event directly, with no ICS source involved.",
+      "fields": {
+        "person_id": { "name": "Person", "description": "The affected person." },
+        "summary": { "name": "Title", "description": "Event title." },
+        "start": { "name": "Start", "description": "Start time." },
+        "end": { "name": "End", "description": "End time." },
+        "all_day": { "name": "All-day", "description": "Whether this is an all-day event." },
+        "shift_id": { "name": "Shift type", "description": "Shift type to assign, if any." },
+        "location": { "name": "Location", "description": "Optional location." },
+        "description": { "name": "Description", "description": "Optional description." },
+        "color": { "name": "Color", "description": "Optional custom color." },
+        "icon": { "name": "Icon", "description": "Optional custom icon." }
+      }
+    },
+    "remove_manual_event": {
+      "name": "Remove manual event",
+      "description": "Removes a manually entered shift or event.",
+      "fields": {
+        "person_id": { "name": "Person", "description": "The affected person." },
+        "event_id": { "name": "Event ID", "description": "ID of the manual event to remove." }
       }
     }
   }

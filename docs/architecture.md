@@ -13,6 +13,24 @@ persons addable/editable/removable independently from
 and lets each person have an independent `DataUpdateCoordinator` and
 update interval without one person's failing source affecting another's.
 
+## A person doesn't need an ICS source
+
+Adding a person only requires a name; the ICS source step accepts "Kein
+Import (manueller Kalender)", which skips `initial_source` entirely. The
+coordinator's `_async_update_data` treats zero ICS sources as trivially
+successful (`any_success = not sources`) rather than short-circuiting
+with an empty return, specifically so a manual-only person still runs
+the rest of the pipeline — merging `store.manual_events`, diffing,
+scheduling point-in-time triggers, firing `schedule_updated`. Manual
+events (`models.ManualEvent`) are their own store list, not
+`EventOverride`s, because an override always modifies an existing
+ICS-sourced event; a manual event has no ICS event underneath it to
+override. They get `source_id = "manual"` and merge into the same
+`ShiftEvent` list an ICS import would produce, so calendar/sensors/card
+can't tell the difference and every event/service that already existed
+(`set_override`, overnight-shift default times, etc.) works on them
+unmodified.
+
 ## Storage: config entry vs. `Store`
 
 Identity/display settings (name, color, icon, timezone, active) live in

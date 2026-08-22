@@ -44,6 +44,8 @@
           "add_source": "ICS-Quelle hinzufügen",
           "remove_source": "ICS-Quelle entfernen",
           "add_shift_type": "Schichttyp hinzufügen",
+          "add_manual_event": "Manuelle Schicht/Termin hinzufügen",
+          "remove_manual_event": "Manuelle Schicht/Termin entfernen",
           "clear_overrides": "Alle Overrides löschen"
         }
       },
@@ -87,6 +89,25 @@
           "category": "Kategorie"
         }
       },
+      "add_manual_event": {
+        "title": "Manuelle Schicht/Termin hinzufügen",
+        "description": "Trage eine Schicht oder einen Termin direkt ein, ganz ohne ICS-Quelle.",
+        "data": {
+          "summary": "Titel",
+          "start": "Start",
+          "end": "Ende",
+          "all_day": "Ganztägig",
+          "shift_id": "Schichttyp",
+          "location": "Standort",
+          "description": "Beschreibung"
+        }
+      },
+      "remove_manual_event": {
+        "title": "Manuelle Schicht/Termin entfernen",
+        "data": {
+          "event_ids": "Zu entfernende Einträge"
+        }
+      },
       "clear_overrides": {
         "title": "Alle Overrides löschen",
         "data": {
@@ -96,10 +117,12 @@
     },
     "error": {
       "invalid_source": "Bitte eine gültige URL oder einen Dateipfad angeben.",
-      "invalid_shift_type": "Bitte einen Namen und mindestens ein Schlüsselwort angeben."
+      "invalid_shift_type": "Bitte einen Namen und mindestens ein Schlüsselwort angeben.",
+      "invalid_manual_event": "Bitte einen Titel sowie gültige Start-/Endzeiten angeben."
     },
     "abort": {
-      "no_sources": "Für diese Person sind keine ICS-Quellen konfiguriert."
+      "no_sources": "Für diese Person sind keine ICS-Quellen konfiguriert.",
+      "no_manual_events": "Für diese Person sind keine manuellen Schichten/Termine vorhanden."
     }
   },
   "entity": {
@@ -149,6 +172,30 @@
         "category": { "name": "Kategorie", "description": "Neue Kategorie." },
         "ignored": { "name": "Ignorieren", "description": "Ereignis aus dem Kalender ausblenden." },
         "label": { "name": "Label", "description": "Eigenes Label, überschreibt den Namen." }
+      }
+    },
+    "add_manual_event": {
+      "name": "Manuellen Termin hinzufügen",
+      "description": "Fügt eine Schicht oder einen Termin direkt hinzu, ganz ohne ICS-Quelle.",
+      "fields": {
+        "person_id": { "name": "Person", "description": "Die betroffene Person." },
+        "summary": { "name": "Titel", "description": "Titel des Termins." },
+        "start": { "name": "Start", "description": "Startzeit." },
+        "end": { "name": "Ende", "description": "Endzeit." },
+        "all_day": { "name": "Ganztägig", "description": "Ob es sich um einen ganztägigen Termin handelt." },
+        "shift_id": { "name": "Schichttyp", "description": "Zuzuweisender Schichttyp, falls zutreffend." },
+        "location": { "name": "Standort", "description": "Optionaler Standort." },
+        "description": { "name": "Beschreibung", "description": "Optionale Beschreibung." },
+        "color": { "name": "Farbe", "description": "Optionale eigene Farbe." },
+        "icon": { "name": "Icon", "description": "Optionales eigenes Icon." }
+      }
+    },
+    "remove_manual_event": {
+      "name": "Manuellen Termin entfernen",
+      "description": "Entfernt eine manuell eingetragene Schicht oder einen Termin.",
+      "fields": {
+        "person_id": { "name": "Person", "description": "Die betroffene Person." },
+        "event_id": { "name": "Termin-ID", "description": "ID des zu entfernenden manuellen Termins." }
       }
     }
   }

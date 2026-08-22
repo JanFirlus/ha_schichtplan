@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, STORAGE_VERSION
-from .models import EventOverride, ICSSourceConfig, ShiftTypeConfig
+from .models import EventOverride, ICSSourceConfig, ManualEvent, ShiftTypeConfig
 
 _STORAGE_KEY_TEMPLATE = f"{DOMAIN}.{{entry_id}}"
 
@@ -52,6 +52,7 @@ class ShiftCalendarStore:
             "sources": [],
             "overrides": {},
             "shift_types": [],
+            "manual_events": [],
             "event_cache": [],
             "last_sync": None,
         }
@@ -105,6 +106,26 @@ class ShiftCalendarStore:
     async def async_set_custom_shift_types(self, shift_types: list[ShiftTypeConfig]) -> None:
         assert self._data is not None
         self._data["shift_types"] = [shift_type.to_dict() for shift_type in shift_types]
+        await self.async_save()
+
+    # --- Manual events (person calendar with no ICS source, or extra ad-hoc entries) ---
+    @property
+    def manual_events(self) -> list[ManualEvent]:
+        assert self._data is not None
+        return [ManualEvent.from_dict(item) for item in self._data.get("manual_events", [])]
+
+    async def async_add_manual_event(self, event: ManualEvent) -> None:
+        assert self._data is not None
+        events = self._data.setdefault("manual_events", [])
+        events = [item for item in events if item["id"] != event.id]
+        events.append(event.to_dict())
+        self._data["manual_events"] = events
+        await self.async_save()
+
+    async def async_remove_manual_event(self, event_id: str) -> None:
+        assert self._data is not None
+        events = self._data.get("manual_events", [])
+        self._data["manual_events"] = [item for item in events if item["id"] != event_id]
         await self.async_save()
 
     # --- Event cache (last successful sync, kept across source outages) ---

@@ -65,7 +65,13 @@ Adding a person asks for:
 | Time zone | Used to interpret ICS times with no explicit `TZID` |
 | Location, calendar name | Optional |
 | Active | Toggle a person off without deleting their config |
-| ICS source | A file path or an HTTP(S) URL, plus an update interval |
+| ICS source | A file path, an HTTP(S) URL, or **"Kein Import (manueller Kalender)"** for a calendar with no ICS source at all, plus an update interval |
+
+Choosing "Kein Import" creates the person's calendar entity right away
+with nothing in it — no ICS source is required to have a working
+person/calendar. Shifts can then be entered directly (see "Manual
+events" below), and an ICS source can still be added later from the
+options dialog if one becomes available.
 
 Open a person's **Configure** dialog afterwards to:
 
@@ -75,7 +81,33 @@ Open a person's **Configure** dialog afterwards to:
   calendar entity),
 - add a custom shift type (name, comma-separated keywords, icon, color,
   default start/end time, category),
+- add or remove a manual shift/event,
 - clear all manual overrides.
+
+### Manual events (no ICS import)
+
+A person's calendar isn't required to come from an ICS source at all —
+entries can be added directly, either through **Configure → Manuelle
+Schicht/Termin hinzufügen** or via service call:
+
+```yaml
+action: shift_calendar.add_manual_event
+data:
+  person_id: jan
+  summary: Frühschicht
+  shift_id: early
+  start: "2026-08-24T06:00:00+02:00"
+  end: "2026-08-24T14:00:00+02:00"
+response_variable: result   # result.event_id, for shift_calendar.remove_manual_event later
+```
+
+Manual events behave exactly like imported ones — they show up in the
+calendar entity, feed the sensors, and fire the same
+`shift_calendar_shift_started`/`_ended` and `shift_calendar_event_*`
+bus events. Remove one with `shift_calendar.remove_manual_event` (needs
+the `event_id` from the response above, or picked from **Configure →
+Manuelle Schicht/Termin entfernen**). This is independent of, and can be
+combined with, an ICS import on the same person.
 
 ### Shift types
 
@@ -216,6 +248,8 @@ actions:
 | `shift_calendar.import` | Alias of `refresh` | `person_id` (optional) |
 | `shift_calendar.clear_overrides` | Remove all overrides for a person | `person_id` |
 | `shift_calendar.set_override` | Adjust a single event permanently | `person_id`, `event_uid`, `recurrence_id`, `name`/`label`, `shift_id`, `start`, `end`, `color`, `icon`, `category`, `ignored` |
+| `shift_calendar.add_manual_event` | Add a shift/event with no ICS source involved; returns `event_id` | `person_id`, `summary`, `start`, `end`, `all_day`, `shift_id`, `location`, `description`, `color`, `icon` |
+| `shift_calendar.remove_manual_event` | Remove a manually added shift/event | `person_id`, `event_id` |
 
 ## Troubleshooting
 

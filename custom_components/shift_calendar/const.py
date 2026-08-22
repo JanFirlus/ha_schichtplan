@@ -37,6 +37,9 @@ CONF_SHIFT_TYPES: Final = "shift_types"
 
 SOURCE_TYPE_FILE: Final = "file"
 SOURCE_TYPE_URL: Final = "url"
+SOURCE_TYPE_NONE: Final = "none"
+
+MANUAL_SOURCE_ID: Final = "manual"
 
 DEFAULT_UPDATE_INTERVAL_MINUTES: Final = 30
 MIN_UPDATE_INTERVAL_MINUTES: Final = 5
@@ -171,5 +174,7 @@ SERVICE_REFRESH: Final = "refresh"
 SERVICE_IMPORT: Final = "import"
 SERVICE_CLEAR_OVERRIDES: Final = "clear_overrides"
 SERVICE_SET_OVERRIDE: Final = "set_override"
+SERVICE_ADD_MANUAL_EVENT: Final = "add_manual_event"
+SERVICE_REMOVE_MANUAL_EVENT: Final = "remove_manual_event"
 
 ATTR_CONFIG_ENTRY_ID: Final = "config_entry_id"

@@ -7,6 +7,7 @@ Settings -> Devices & Services -> Shift Calendar, with no YAML required.
 from __future__ import annotations
 
 import zoneinfo
+from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
@@ -35,18 +36,32 @@ from .const import (
     CONF_TIME_ZONE,
     DEFAULT_COLOR,
     DEFAULT_ICON,
+    DEFAULT_SHIFT_TYPES,
     DEFAULT_UPDATE_INTERVAL_MINUTES,
     DOMAIN,
     MIN_UPDATE_INTERVAL_MINUTES,
     SOURCE_TYPE_FILE,
+    SOURCE_TYPE_NONE,
     SOURCE_TYPE_URL,
 )
-from .models import EventOverride, ICSSourceConfig, ShiftTypeConfig
+from .models import EventOverride, ICSSourceConfig, ManualEvent, ShiftTypeConfig
 from .storage import ShiftCalendarStore
 
 _TIMEZONE_OPTIONS = [
     SelectOptionDict(value=tz, label=tz) for tz in sorted(zoneinfo.available_timezones())
 ]
+
+
+def _localize_naive(value: str, tz_name: str | None) -> str:
+    """Interpret a DateTimeSelector value (usually timezone-less) in the person's timezone."""
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is not None:
+        return parsed.isoformat()
+    try:
+        tz = zoneinfo.ZoneInfo(tz_name) if tz_name else zoneinfo.ZoneInfo("UTC")
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError, TypeError):
+        tz = zoneinfo.ZoneInfo("UTC")
+    return parsed.replace(tzinfo=tz).isoformat()
 
 
 def _person_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
@@ -79,11 +94,14 @@ def _source_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     options=[
                         SelectOptionDict(value=SOURCE_TYPE_URL, label="URL (HTTP/HTTPS)"),
                         SelectOptionDict(value=SOURCE_TYPE_FILE, label="Lokale Datei"),
+                        SelectOptionDict(
+                            value=SOURCE_TYPE_NONE, label="Kein Import (manueller Kalender)"
+                        ),
                     ],
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
-            vol.Required(CONF_SOURCE_URL, default=defaults.get(CONF_SOURCE_URL, "")): str,
+            vol.Optional(CONF_SOURCE_URL, default=defaults.get(CONF_SOURCE_URL, "")): str,
             vol.Optional(CONF_SOURCE_USERNAME, default=defaults.get(CONF_SOURCE_USERNAME, "")): str,
             vol.Optional(CONF_SOURCE_PASSWORD, default=""): selector.TextSelector(
                 selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
@@ -126,6 +144,14 @@ class ShiftCalendarConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             source_type = user_input[CONF_SOURCE_TYPE]
+            title = self._person_data[CONF_PERSON_NAME]
+
+            if source_type == SOURCE_TYPE_NONE:
+                # Manual calendar: no ICS source configured now. One can
+                # always be added later via the options flow, and shifts
+                # can be entered directly with shift_calendar.add_manual_event.
+                return self.async_create_entry(title=title, data=self._person_data)
+
             value = user_input.get(CONF_SOURCE_URL, "").strip()
             if not value:
                 errors["base"] = "invalid_source"
@@ -143,7 +169,6 @@ class ShiftCalendarConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_SOURCE_USERNAME: user_input.get(CONF_SOURCE_USERNAME) or None,
                     CONF_SOURCE_PASSWORD: user_input.get(CONF_SOURCE_PASSWORD) or None,
                 }
-                title = self._person_data[CONF_PERSON_NAME]
                 return self.async_create_entry(title=title, data=self._person_data)
 
         return self.async_show_form(step_id="source", data_schema=_source_schema(), errors=errors)
@@ -162,7 +187,15 @@ class ShiftCalendarOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_show_menu(
             step_id="init",
-            menu_options=["basic_settings", "add_source", "remove_source", "add_shift_type", "clear_overrides"],
+            menu_options=[
+                "basic_settings",
+                "add_source",
+                "remove_source",
+                "add_shift_type",
+                "add_manual_event",
+                "remove_manual_event",
+                "clear_overrides",
+            ],
         )
 
     async def async_step_basic_settings(
@@ -279,6 +312,85 @@ class ShiftCalendarOptionsFlow(OptionsFlow):
             }
         )
         return self.async_show_form(step_id="add_shift_type", data_schema=schema, errors=errors)
+
+    async def async_step_add_manual_event(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        store = await self._get_store()
+        shift_options = [
+            SelectOptionDict(value=item["id"], label=item["name"]) for item in DEFAULT_SHIFT_TYPES
+        ] + [
+            SelectOptionDict(value=shift_type.id, label=shift_type.name)
+            for shift_type in store.custom_shift_types
+        ]
+
+        if user_input is not None:
+            summary = user_input.get("summary", "").strip()
+            if not summary:
+                errors["base"] = "invalid_manual_event"
+            else:
+                try:
+                    tz_name = self.config_entry.data.get(CONF_TIME_ZONE)
+                    start_iso = _localize_naive(user_input["start"], tz_name)
+                    end_iso = _localize_naive(user_input["end"], tz_name)
+                except ValueError:
+                    errors["base"] = "invalid_manual_event"
+                else:
+                    await store.async_add_manual_event(
+                        ManualEvent(
+                            id=uuid4().hex,
+                            summary=summary,
+                            start=start_iso,
+                            end=end_iso,
+                            all_day=user_input.get("all_day", False),
+                            location=user_input.get("location") or None,
+                            description=user_input.get("description") or None,
+                            shift_id=user_input.get("shift_id") or None,
+                        )
+                    )
+                    return self.async_create_entry(title="", data={})
+
+        schema = vol.Schema(
+            {
+                vol.Required("summary"): str,
+                vol.Required("start"): selector.DateTimeSelector(),
+                vol.Required("end"): selector.DateTimeSelector(),
+                vol.Optional("all_day", default=False): selector.BooleanSelector(),
+                vol.Optional("shift_id"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=shift_options)
+                ),
+                vol.Optional("location", default=""): str,
+                vol.Optional("description", default=""): str,
+            }
+        )
+        return self.async_show_form(step_id="add_manual_event", data_schema=schema, errors=errors)
+
+    async def async_step_remove_manual_event(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        store = await self._get_store()
+        manual_events = store.manual_events
+        if not manual_events:
+            return self.async_abort(reason="no_manual_events")
+
+        options = [
+            SelectOptionDict(value=event.id, label=f"{event.summary} ({event.start})")
+            for event in manual_events
+        ]
+        if user_input is not None:
+            for event_id in user_input.get("event_ids", []):
+                await store.async_remove_manual_event(event_id)
+            return self.async_create_entry(title="", data={})
+
+        schema = vol.Schema(
+            {
+                vol.Required("event_ids"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=options, multiple=True)
+                )
+            }
+        )
+        return self.async_show_form(step_id="remove_manual_event", data_schema=schema)
 
     async def async_step_clear_overrides(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:

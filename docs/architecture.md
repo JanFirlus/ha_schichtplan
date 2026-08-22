@@ -108,27 +108,24 @@ out in JavaScript, `http_views.py` registers two authenticated views
 that return the full structured `ShiftEvent` payload the card needs to
 render colored, typed shift cells.
 
-## The Lovelace card ships as plain JS; TypeScript source is the maintained mirror
+## The Lovelace card lives in a separate repository
 
-`dist/shift-calendar-card.js` is a dependency-free native Web Component
-(no Lit, no framework) so HACS can install it as a single static file
-with zero build step. `src/shift-calendar-card.ts` is the typed source
-of truth for future changes; `package.json`'s `build` script (esbuild)
-regenerates `dist/shift-calendar-card.js` from it. Keep both in sync when
-changing card behavior.
+HACS registers a repository under exactly one category per "Add custom
+repository" entry — Integration, or Plugin (Dashboard) — and rejects
+adding the same repository URL a second time under a different category
+(confirmed directly: HACS's "Custom repositories" dialog errors with
+"Repository exists in the store" on the second add). A single repo
+containing both `custom_components/shift_calendar/` and a card `.js`
+file therefore can't be installed as both from HACS, no matter where the
+card file lives inside it.
 
-## The integration and the card are two separate HACS repository entries
-
-HACS treats a repository as exactly one category per "Add custom
-repository" entry — Integration, or Plugin (Dashboard) — it doesn't
-auto-detect and install both from a single add, even though this repo's
-`custom_components/shift_calendar/` and `dist/shift-calendar-card.js`
-happily coexist. The card file therefore lives in `dist/` (checked by
-HACS's Plugin file resolution before the repo root) rather than `www/`,
-which HACS never scans at all — installing via HACS Integration alone
-silently skips the card. To get both, the same repository URL is added
-twice in HACS: once as **Integration**, once as **Dashboard**. See the
-[README](../README.md#installation) for the exact steps.
+The card's TypeScript source, its esbuild bundle, and its own
+`hacs.json` (registered as type **Dashboard**) live in
+[ha-schichtplan-card](https://github.com/JanFirlus/ha-schichtplan-card)
+instead. The two repos share no code — the contract between them is the
+authenticated REST API above (`/api/shift_calendar/...`), which the card
+polls to render shift cells the same way any other consumer of that API
+would.
 
 ## Security posture
 

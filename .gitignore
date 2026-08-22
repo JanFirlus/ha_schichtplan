@@ -9,9 +9,6 @@ venv/
 htmlcov/
 .coverage
 
-node_modules/
-*.tsbuildinfo
-
 .vscode/
 .idea/
 *.swp

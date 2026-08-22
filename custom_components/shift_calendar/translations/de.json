@@ -21,6 +21,7 @@
         "data": {
           "source_type": "Quelltyp",
           "url": "URL oder Dateipfad",
+          "ics_file": "ICS-Datei",
           "username": "Benutzername",
           "password": "Passwort",
           "update_interval": "Aktualisierungsintervall"
@@ -29,7 +30,8 @@
     },
     "error": {
       "invalid_name": "Ungültiger Anzeigename.",
-      "invalid_source": "Bitte eine gültige URL oder einen Dateipfad angeben."
+      "invalid_source": "Bitte eine gültige URL oder einen Dateipfad angeben.",
+      "invalid_upload": "Bitte eine gültige ICS-Datei auswählen."
     },
     "abort": {
       "already_configured": "Diese Person ist bereits konfiguriert."
@@ -43,6 +45,7 @@
           "basic_settings": "Grundeinstellungen",
           "add_source": "ICS-Quelle hinzufügen",
           "remove_source": "ICS-Quelle entfernen",
+          "update_upload": "Hochgeladene ICS-Datei aktualisieren",
           "add_shift_type": "Schichttyp hinzufügen",
           "add_manual_event": "Manuelle Schicht/Termin hinzufügen",
           "remove_manual_event": "Manuelle Schicht/Termin entfernen",
@@ -66,6 +69,7 @@
         "data": {
           "source_type": "Quelltyp",
           "url": "URL oder Dateipfad",
+          "ics_file": "ICS-Datei",
           "username": "Benutzername",
           "password": "Passwort",
           "update_interval": "Aktualisierungsintervall"
@@ -75,6 +79,14 @@
         "title": "ICS-Quelle entfernen",
         "data": {
           "source_ids": "Zu entfernende Quellen"
+        }
+      },
+      "update_upload": {
+        "title": "Hochgeladene ICS-Datei aktualisieren",
+        "description": "Ersetzt eine zuvor hochgeladene ICS-Datei durch eine neue; der Kalender wird sofort aktualisiert.",
+        "data": {
+          "source_id": "Zu aktualisierende Quelle",
+          "ics_file": "Neue ICS-Datei"
         }
       },
       "add_shift_type": {
@@ -117,11 +129,13 @@
     },
     "error": {
       "invalid_source": "Bitte eine gültige URL oder einen Dateipfad angeben.",
+      "invalid_upload": "Bitte eine gültige ICS-Datei auswählen.",
       "invalid_shift_type": "Bitte einen Namen und mindestens ein Schlüsselwort angeben.",
       "invalid_manual_event": "Bitte einen Titel sowie gültige Start-/Endzeiten angeben."
     },
     "abort": {
       "no_sources": "Für diese Person sind keine ICS-Quellen konfiguriert.",
+      "no_upload_sources": "Für diese Person sind keine hochgeladenen ICS-Dateien vorhanden.",
       "no_manual_events": "Für diese Person sind keine manuellen Schichten/Termine vorhanden."
     }
   },

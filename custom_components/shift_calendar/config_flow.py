@@ -6,14 +6,18 @@ Settings -> Devices & Services -> Shift Calendar, with no YAML required.
 """
 from __future__ import annotations
 
+import base64
 import zoneinfo
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
 import voluptuous as vol
 
+from homeassistant.components.file_upload import process_uploaded_file
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import selector
 from homeassistant.helpers.selector import SelectOptionDict
 from homeassistant.util import slugify
@@ -30,6 +34,7 @@ from .const import (
     CONF_SOURCE_ID,
     CONF_SOURCE_TYPE,
     CONF_SOURCE_UPDATE_INTERVAL,
+    CONF_SOURCE_UPLOAD,
     CONF_SOURCE_URL,
     CONF_SOURCE_USERNAME,
     CONF_SOURCE_PASSWORD,
@@ -42,6 +47,7 @@ from .const import (
     MIN_UPDATE_INTERVAL_MINUTES,
     SOURCE_TYPE_FILE,
     SOURCE_TYPE_NONE,
+    SOURCE_TYPE_UPLOAD,
     SOURCE_TYPE_URL,
 )
 from .models import EventOverride, ICSSourceConfig, ManualEvent, ShiftTypeConfig
@@ -62,6 +68,13 @@ def _localize_naive(value: str, tz_name: str | None) -> str:
     except (zoneinfo.ZoneInfoNotFoundError, ValueError, TypeError):
         tz = zoneinfo.ZoneInfo("UTC")
     return parsed.replace(tzinfo=tz).isoformat()
+
+
+def _read_uploaded_ics(hass: HomeAssistant, file_id: str) -> tuple[str, bytes]:
+    """Read an uploaded file's name and content. Runs `process_uploaded_file`'s
+    blocking cleanup, so this must be called via `async_add_executor_job`."""
+    with process_uploaded_file(hass, file_id) as path:
+        return path.name, path.read_bytes()
 
 
 def _person_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
@@ -93,7 +106,8 @@ def _source_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                 selector.SelectSelectorConfig(
                     options=[
                         SelectOptionDict(value=SOURCE_TYPE_URL, label="URL (HTTP/HTTPS)"),
-                        SelectOptionDict(value=SOURCE_TYPE_FILE, label="Lokale Datei"),
+                        SelectOptionDict(value=SOURCE_TYPE_FILE, label="Lokaler Dateipfad"),
+                        SelectOptionDict(value=SOURCE_TYPE_UPLOAD, label="Datei hochladen"),
                         SelectOptionDict(
                             value=SOURCE_TYPE_NONE, label="Kein Import (manueller Kalender)"
                         ),
@@ -102,6 +116,9 @@ def _source_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                 )
             ),
             vol.Optional(CONF_SOURCE_URL, default=defaults.get(CONF_SOURCE_URL, "")): str,
+            vol.Optional(CONF_SOURCE_UPLOAD): selector.FileSelector(
+                selector.FileSelectorConfig(accept=".ics,text/calendar")
+            ),
             vol.Optional(CONF_SOURCE_USERNAME, default=defaults.get(CONF_SOURCE_USERNAME, "")): str,
             vol.Optional(CONF_SOURCE_PASSWORD, default=""): selector.TextSelector(
                 selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
@@ -152,24 +169,51 @@ class ShiftCalendarConfigFlow(ConfigFlow, domain=DOMAIN):
                 # can be entered directly with shift_calendar.add_manual_event.
                 return self.async_create_entry(title=title, data=self._person_data)
 
-            value = user_input.get(CONF_SOURCE_URL, "").strip()
-            if not value:
-                errors["base"] = "invalid_source"
+            if source_type == SOURCE_TYPE_UPLOAD:
+                uploaded_file_id = user_input.get(CONF_SOURCE_UPLOAD)
+                if not uploaded_file_id:
+                    errors["base"] = "invalid_upload"
+                else:
+                    try:
+                        filename, content = await self.hass.async_add_executor_job(
+                            _read_uploaded_ics, self.hass, uploaded_file_id
+                        )
+                    except ValueError:
+                        errors["base"] = "invalid_upload"
+                    else:
+                        self._person_data["initial_source"] = {
+                            CONF_SOURCE_ID: f"source_{uuid4().hex[:8]}",
+                            CONF_SOURCE_TYPE: source_type,
+                            "value": filename,
+                            "content_b64": base64.b64encode(content).decode("ascii"),
+                            "update_interval_minutes": int(
+                                user_input.get(
+                                    CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES
+                                )
+                            ),
+                            CONF_SOURCE_USERNAME: None,
+                            CONF_SOURCE_PASSWORD: None,
+                        }
+                        return self.async_create_entry(title=title, data=self._person_data)
             else:
-                if source_type == SOURCE_TYPE_FILE:
-                    value = user_input.get(CONF_SOURCE_FILE) or value
+                value = user_input.get(CONF_SOURCE_URL, "").strip()
+                if not value:
+                    errors["base"] = "invalid_source"
+                else:
+                    if source_type == SOURCE_TYPE_FILE:
+                        value = user_input.get(CONF_SOURCE_FILE) or value
 
-                self._person_data["initial_source"] = {
-                    CONF_SOURCE_ID: f"source_{uuid4().hex[:8]}",
-                    CONF_SOURCE_TYPE: source_type,
-                    "value": value,
-                    "update_interval_minutes": int(
-                        user_input.get(CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES)
-                    ),
-                    CONF_SOURCE_USERNAME: user_input.get(CONF_SOURCE_USERNAME) or None,
-                    CONF_SOURCE_PASSWORD: user_input.get(CONF_SOURCE_PASSWORD) or None,
-                }
-                return self.async_create_entry(title=title, data=self._person_data)
+                    self._person_data["initial_source"] = {
+                        CONF_SOURCE_ID: f"source_{uuid4().hex[:8]}",
+                        CONF_SOURCE_TYPE: source_type,
+                        "value": value,
+                        "update_interval_minutes": int(
+                            user_input.get(CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES)
+                        ),
+                        CONF_SOURCE_USERNAME: user_input.get(CONF_SOURCE_USERNAME) or None,
+                        CONF_SOURCE_PASSWORD: user_input.get(CONF_SOURCE_PASSWORD) or None,
+                    }
+                    return self.async_create_entry(title=title, data=self._person_data)
 
         return self.async_show_form(step_id="source", data_schema=_source_schema(), errors=errors)
 
@@ -191,6 +235,7 @@ class ShiftCalendarOptionsFlow(OptionsFlow):
                 "basic_settings",
                 "add_source",
                 "remove_source",
+                "update_upload",
                 "add_shift_type",
                 "add_manual_event",
                 "remove_manual_event",
@@ -213,28 +258,104 @@ class ShiftCalendarOptionsFlow(OptionsFlow):
     async def async_step_add_source(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            value = user_input.get(CONF_SOURCE_URL, "").strip()
-            if not value:
-                errors["base"] = "invalid_source"
+            source_type = user_input[CONF_SOURCE_TYPE]
+            if source_type == SOURCE_TYPE_UPLOAD:
+                uploaded_file_id = user_input.get(CONF_SOURCE_UPLOAD)
+                if not uploaded_file_id:
+                    errors["base"] = "invalid_upload"
+                else:
+                    try:
+                        filename, content = await self.hass.async_add_executor_job(
+                            _read_uploaded_ics, self.hass, uploaded_file_id
+                        )
+                    except ValueError:
+                        errors["base"] = "invalid_upload"
+                    else:
+                        store = await self._get_store()
+                        sources = store.sources
+                        sources.append(
+                            ICSSourceConfig(
+                                source_id=f"source_{uuid4().hex[:8]}",
+                                source_type=source_type,
+                                value=filename,
+                                content_b64=base64.b64encode(content).decode("ascii"),
+                                update_interval_minutes=int(
+                                    user_input.get(
+                                        CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES
+                                    )
+                                ),
+                            )
+                        )
+                        await store.async_set_sources(sources)
+                        return self.async_create_entry(title="", data={})
             else:
-                store = await self._get_store()
-                sources = store.sources
-                sources.append(
-                    ICSSourceConfig(
-                        source_id=f"source_{uuid4().hex[:8]}",
-                        source_type=user_input[CONF_SOURCE_TYPE],
-                        value=value,
-                        update_interval_minutes=int(
-                            user_input.get(CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES)
-                        ),
-                        username=user_input.get(CONF_SOURCE_USERNAME) or None,
-                        password=user_input.get(CONF_SOURCE_PASSWORD) or None,
+                value = user_input.get(CONF_SOURCE_URL, "").strip()
+                if not value:
+                    errors["base"] = "invalid_source"
+                else:
+                    store = await self._get_store()
+                    sources = store.sources
+                    sources.append(
+                        ICSSourceConfig(
+                            source_id=f"source_{uuid4().hex[:8]}",
+                            source_type=source_type,
+                            value=value,
+                            update_interval_minutes=int(
+                                user_input.get(CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES)
+                            ),
+                            username=user_input.get(CONF_SOURCE_USERNAME) or None,
+                            password=user_input.get(CONF_SOURCE_PASSWORD) or None,
+                        )
                     )
+                    await store.async_set_sources(sources)
+                    return self.async_create_entry(title="", data={})
+
+        return self.async_show_form(step_id="add_source", data_schema=_source_schema(), errors=errors)
+
+    async def async_step_update_upload(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Replace a previously uploaded ICS file with a newly uploaded one."""
+        store = await self._get_store()
+        sources = store.sources
+        upload_sources = [source for source in sources if source.source_type == SOURCE_TYPE_UPLOAD]
+        if not upload_sources:
+            return self.async_abort(reason="no_upload_sources")
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            uploaded_file_id = user_input[CONF_SOURCE_UPLOAD]
+            try:
+                filename, content = await self.hass.async_add_executor_job(
+                    _read_uploaded_ics, self.hass, uploaded_file_id
                 )
+            except ValueError:
+                errors["base"] = "invalid_upload"
+            else:
+                source_id = user_input["source_id"]
+                content_b64 = base64.b64encode(content).decode("ascii")
+                sources = [
+                    replace(source, value=filename, content_b64=content_b64)
+                    if source.source_id == source_id
+                    else source
+                    for source in sources
+                ]
                 await store.async_set_sources(sources)
                 return self.async_create_entry(title="", data={})
 
-        return self.async_show_form(step_id="add_source", data_schema=_source_schema(), errors=errors)
+        options = [
+            SelectOptionDict(value=source.source_id, label=f"{source.source_id} ({source.redacted_value})")
+            for source in upload_sources
+        ]
+        schema = vol.Schema(
+            {
+                vol.Required("source_id"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=options)
+                ),
+                vol.Required(CONF_SOURCE_UPLOAD): selector.FileSelector(
+                    selector.FileSelectorConfig(accept=".ics,text/calendar")
+                ),
+            }
+        )
+        return self.async_show_form(step_id="update_upload", data_schema=schema, errors=errors)
 
     async def async_step_remove_source(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         store = await self._get_store()

@@ -21,6 +21,7 @@
         "data": {
           "source_type": "Source type",
           "url": "URL or file path",
+          "ics_file": "ICS file",
           "username": "Username",
           "password": "Password",
           "update_interval": "Update interval"
@@ -29,7 +30,8 @@
     },
     "error": {
       "invalid_name": "Invalid display name.",
-      "invalid_source": "Please provide a valid URL or file path."
+      "invalid_source": "Please provide a valid URL or file path.",
+      "invalid_upload": "Please choose a valid ICS file."
     },
     "abort": {
       "already_configured": "This person is already configured."
@@ -43,6 +45,7 @@
           "basic_settings": "Basic settings",
           "add_source": "Add ICS source",
           "remove_source": "Remove ICS source",
+          "update_upload": "Update uploaded ICS file",
           "add_shift_type": "Add shift type",
           "add_manual_event": "Add manual shift/event",
           "remove_manual_event": "Remove manual shift/event",
@@ -66,6 +69,7 @@
         "data": {
           "source_type": "Source type",
           "url": "URL or file path",
+          "ics_file": "ICS file",
           "username": "Username",
           "password": "Password",
           "update_interval": "Update interval"
@@ -75,6 +79,14 @@
         "title": "Remove ICS source",
         "data": {
           "source_ids": "Sources to remove"
+        }
+      },
+      "update_upload": {
+        "title": "Update uploaded ICS file",
+        "description": "Replace a previously uploaded ICS file with a new one; the calendar refreshes immediately.",
+        "data": {
+          "source_id": "Source to update",
+          "ics_file": "New ICS file"
         }
       },
       "add_shift_type": {
@@ -117,11 +129,13 @@
     },
     "error": {
       "invalid_source": "Please provide a valid URL or file path.",
+      "invalid_upload": "Please choose a valid ICS file.",
       "invalid_shift_type": "Please provide a name and at least one keyword.",
       "invalid_manual_event": "Please provide a title and valid start/end times."
     },
     "abort": {
       "no_sources": "This person has no configured ICS sources.",
+      "no_upload_sources": "This person has no uploaded ICS sources.",
       "no_manual_events": "This person has no manually entered shifts/events."
     }
   },

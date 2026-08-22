@@ -3,7 +3,7 @@
   "name": "Shift Calendar",
   "codeowners": ["@JanFirlus"],
   "config_flow": true,
-  "dependencies": ["http"],
+  "dependencies": ["http", "file_upload"],
   "documentation": "https://github.com/JanFirlus/ha_schichtplan",
   "integration_type": "hub",
   "iot_class": "cloud_polling",

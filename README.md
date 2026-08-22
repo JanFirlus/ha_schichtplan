@@ -75,7 +75,7 @@ Adding a person asks for:
 | Time zone | Used to interpret ICS times with no explicit `TZID` |
 | Location, calendar name | Optional |
 | Active | Toggle a person off without deleting their config |
-| ICS source | A file path, an HTTP(S) URL, or **"Kein Import (manueller Kalender)"** for a calendar with no ICS source at all, plus an update interval |
+| ICS source | An HTTP(S) URL, a browser-uploaded `.ics` file ("Datei hochladen"), a local file path ("Lokaler Dateipfad"), or **"Kein Import (manueller Kalender)"** for a calendar with no ICS source at all, plus an update interval |
 
 Choosing "Kein Import" creates the person's calendar entity right away
 with nothing in it — no ICS source is required to have a working
@@ -89,10 +89,28 @@ Open a person's **Configure** dialog afterwards to:
 - add/remove additional ICS sources (a person can have more than one —
   e.g. shift plan + vacation calendar; their events are merged into one
   calendar entity),
+- **update an uploaded ICS file** ("Hochgeladene ICS-Datei
+  aktualisieren"): replace a previously uploaded `.ics` with a new one
+  — the calendar refreshes immediately, no need to remove and re-add
+  the source,
 - add a custom shift type (name, comma-separated keywords, icon, color,
   default start/end time, category),
 - add or remove a manual shift/event,
 - clear all manual overrides.
+
+### Uploading an ICS file
+
+Choosing **"Datei hochladen"** as the ICS source lets you pick a `.ics`
+file straight from your browser — no need for it to live at a path
+Home Assistant can read (useful when running HA in Docker, on a
+different machine than the file, etc.). The file's content is stored in
+Home Assistant's Storage alongside the rest of the person's data, not
+on disk.
+
+To update the schedule later (e.g. a new month's roster), reopen the
+person's **Configure** dialog and choose **"Hochgeladene ICS-Datei
+aktualisieren"** — pick the source and upload the new file; it replaces
+the old content and the calendar re-syncs right away.
 
 ### Manual events (no ICS import)
 

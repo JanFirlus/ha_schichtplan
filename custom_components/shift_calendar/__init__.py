@@ -40,6 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     update_interval_minutes=initial_source.get("update_interval_minutes", 30),
                     username=initial_source.get("username"),
                     password=initial_source.get("password"),
+                    content_b64=initial_source.get("content_b64"),
                 )
             ]
         )

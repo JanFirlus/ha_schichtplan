@@ -9,6 +9,8 @@ Responsibilities (see docs/architecture.md):
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import logging
 import zoneinfo
 from datetime import datetime, timedelta, tzinfo
@@ -41,6 +43,7 @@ from .const import (
     MANUAL_SOURCE_ID,
     MIN_UPDATE_INTERVAL_MINUTES,
     SOURCE_TYPE_FILE,
+    SOURCE_TYPE_UPLOAD,
     TRIGGER_LOOKAHEAD_DAYS,
 )
 from .exceptions import AuthenticationError, ParsingError, SourceUnavailableError
@@ -224,6 +227,14 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
         return all_events
 
     async def _async_fetch_source(self, source: ICSSourceConfig) -> bytes:
+        if source.source_type == SOURCE_TYPE_UPLOAD:
+            if not source.content_b64:
+                raise SourceUnavailableError("ICS source unavailable")
+            try:
+                return base64.b64decode(source.content_b64)
+            except (binascii.Error, ValueError) as err:
+                raise SourceUnavailableError("ICS source unavailable") from err
+
         if source.source_type == SOURCE_TYPE_FILE:
             path = Path(source.value)
             exists = await self.hass.async_add_executor_job(path.is_file)

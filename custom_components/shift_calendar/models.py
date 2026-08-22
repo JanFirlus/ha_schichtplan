@@ -72,13 +72,14 @@ class ICSSourceConfig:
     """
 
     source_id: str
-    source_type: str  # "file" | "url" (future: "caldav", "rest", ...)
-    value: str  # file path or URL
+    source_type: str  # "file" | "url" | "upload" (future: "caldav", "rest", ...)
+    value: str  # file path, URL, or (for "upload") the uploaded file's name
     update_interval_minutes: int = 30
     verify_ssl: bool = True
     username: str | None = None
     password: str | None = None
     name: str | None = None
+    content_b64: str | None = None  # "upload" only: base64-encoded ICS content
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -90,6 +91,7 @@ class ICSSourceConfig:
             "username": self.username,
             "password": self.password,
             "name": self.name,
+            "content_b64": self.content_b64,
         }
 
     @classmethod
@@ -103,6 +105,7 @@ class ICSSourceConfig:
             username=data.get("username"),
             password=data.get("password"),
             name=data.get("name"),
+            content_b64=data.get("content_b64"),
         )
 
     @property

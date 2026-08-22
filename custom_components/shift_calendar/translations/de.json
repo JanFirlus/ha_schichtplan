@@ -1,0 +1,155 @@
+{
+  "title": "Shift Calendar",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Person hinzufügen",
+        "description": "Lege die Grunddaten für eine neue Person an.",
+        "data": {
+          "person_name": "Anzeigename",
+          "color": "Farbe (Hex)",
+          "icon": "Icon",
+          "time_zone": "Zeitzone",
+          "location": "Standort",
+          "calendar_name": "Kalendername",
+          "active": "Aktiv"
+        }
+      },
+      "source": {
+        "title": "ICS-Quelle",
+        "description": "Woher sollen die Schichtdaten importiert werden?",
+        "data": {
+          "source_type": "Quelltyp",
+          "url": "URL oder Dateipfad",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "update_interval": "Aktualisierungsintervall"
+        }
+      }
+    },
+    "error": {
+      "invalid_name": "Ungültiger Anzeigename.",
+      "invalid_source": "Bitte eine gültige URL oder einen Dateipfad angeben."
+    },
+    "abort": {
+      "already_configured": "Diese Person ist bereits konfiguriert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Shift Calendar verwalten",
+        "menu_options": {
+          "basic_settings": "Grundeinstellungen",
+          "add_source": "ICS-Quelle hinzufügen",
+          "remove_source": "ICS-Quelle entfernen",
+          "add_shift_type": "Schichttyp hinzufügen",
+          "clear_overrides": "Alle Overrides löschen"
+        }
+      },
+      "basic_settings": {
+        "title": "Grundeinstellungen",
+        "data": {
+          "person_name": "Anzeigename",
+          "color": "Farbe (Hex)",
+          "icon": "Icon",
+          "time_zone": "Zeitzone",
+          "location": "Standort",
+          "calendar_name": "Kalendername",
+          "active": "Aktiv"
+        }
+      },
+      "add_source": {
+        "title": "ICS-Quelle hinzufügen",
+        "data": {
+          "source_type": "Quelltyp",
+          "url": "URL oder Dateipfad",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "update_interval": "Aktualisierungsintervall"
+        }
+      },
+      "remove_source": {
+        "title": "ICS-Quelle entfernen",
+        "data": {
+          "source_ids": "Zu entfernende Quellen"
+        }
+      },
+      "add_shift_type": {
+        "title": "Schichttyp hinzufügen",
+        "data": {
+          "name": "Name",
+          "keywords": "Schlüsselwörter (kommagetrennt)",
+          "icon": "Icon",
+          "color": "Farbe (Hex)",
+          "default_start": "Standard-Startzeit",
+          "default_end": "Standard-Endzeit",
+          "category": "Kategorie"
+        }
+      },
+      "clear_overrides": {
+        "title": "Alle Overrides löschen",
+        "data": {
+          "confirm": "Wirklich alle manuellen Anpassungen löschen?"
+        }
+      }
+    },
+    "error": {
+      "invalid_source": "Bitte eine gültige URL oder einen Dateipfad angeben.",
+      "invalid_shift_type": "Bitte einen Namen und mindestens ein Schlüsselwort angeben."
+    },
+    "abort": {
+      "no_sources": "Für diese Person sind keine ICS-Quellen konfiguriert."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_shift": { "name": "Aktuelle Schicht" },
+      "next_shift": { "name": "Nächste Schicht" },
+      "next_shift_start": { "name": "Nächster Schichtbeginn" },
+      "shift_type": { "name": "Schichttyp" },
+      "work_days_this_week": { "name": "Arbeitstage diese Woche" }
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Aktualisieren",
+      "description": "Lädt die ICS-Quelle(n) sofort neu.",
+      "fields": {
+        "person_id": { "name": "Person", "description": "Optional: nur diese Person aktualisieren." }
+      }
+    },
+    "import": {
+      "name": "Importieren",
+      "description": "Erzwingt einen sofortigen Re-Import der ICS-Quelle(n).",
+      "fields": {
+        "person_id": { "name": "Person", "description": "Optional: nur diese Person importieren." }
+      }
+    },
+    "clear_overrides": {
+      "name": "Overrides löschen",
+      "description": "Löscht alle manuellen Anpassungen einer Person.",
+      "fields": {
+        "person_id": { "name": "Person", "description": "Die betroffene Person." }
+      }
+    },
+    "set_override": {
+      "name": "Override setzen",
+      "description": "Passt ein einzelnes importiertes Ereignis dauerhaft an.",
+      "fields": {
+        "person_id": { "name": "Person", "description": "Die betroffene Person." },
+        "event_uid": { "name": "Ereignis-UID", "description": "UID des Original-Events aus dem ICS." },
+        "recurrence_id": { "name": "Wiederholungs-ID", "description": "Nur bei einer einzelnen geänderten Instanz einer Serie." },
+        "name": { "name": "Name", "description": "Neuer Anzeigename." },
+        "shift_id": { "name": "Schichttyp", "description": "Zu setzender Schichttyp." },
+        "start": { "name": "Start", "description": "Neue Startzeit." },
+        "end": { "name": "Ende", "description": "Neue Endzeit." },
+        "color": { "name": "Farbe", "description": "Neue Farbe." },
+        "icon": { "name": "Icon", "description": "Neues Icon." },
+        "category": { "name": "Kategorie", "description": "Neue Kategorie." },
+        "ignored": { "name": "Ignorieren", "description": "Ereignis aus dem Kalender ausblenden." },
+        "label": { "name": "Label", "description": "Eigenes Label, überschreibt den Namen." }
+      }
+    }
+  }
+}

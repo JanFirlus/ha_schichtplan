@@ -1,0 +1,38 @@
+[project]
+name = "ha-shift-calendar"
+version = "1.0.0"
+description = "Home Assistant custom integration for importing shift calendars from ICS sources"
+requires-python = ">=3.13"
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+dev = [
+    "homeassistant>=2024.6.0",
+    "pytest>=8.0.0",
+    "pytest-homeassistant-custom-component",
+    "pytest-asyncio>=0.23.0",
+    "icalendar>=5.0.13",
+    "recurring-ical-events>=2.2.0",
+    "ruff>=0.6.0",
+    "black>=24.0.0",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py313"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["custom_components.shift_calendar"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,76 @@
+refresh:
+  fields:
+    person_id:
+      required: false
+      selector:
+        text:
+
+import:
+  fields:
+    person_id:
+      required: false
+      selector:
+        text:
+
+clear_overrides:
+  fields:
+    person_id:
+      required: true
+      selector:
+        text:
+
+set_override:
+  fields:
+    person_id:
+      required: true
+      selector:
+        text:
+    event_uid:
+      required: true
+      selector:
+        text:
+    recurrence_id:
+      required: false
+      selector:
+        text:
+    name:
+      required: false
+      selector:
+        text:
+    shift_id:
+      required: false
+      selector:
+        text:
+    start:
+      required: false
+      selector:
+        datetime:
+    end:
+      required: false
+      selector:
+        datetime:
+    color:
+      required: false
+      selector:
+        text:
+    icon:
+      required: false
+      selector:
+        icon:
+    category:
+      required: false
+      selector:
+        select:
+          options:
+            - work
+            - absence
+            - free
+            - other
+    ignored:
+      required: false
+      selector:
+        boolean:
+    label:
+      required: false
+      selector:
+        text:

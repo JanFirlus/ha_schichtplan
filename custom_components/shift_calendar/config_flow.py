@@ -1,0 +1,292 @@
+"""Config and options flow: add/edit/remove persons via the HA UI.
+
+Each person is one config entry (unique_id = person_id), so persons can
+be added, edited and removed independently through
+Settings -> Devices & Services -> Shift Calendar, with no YAML required.
+"""
+from __future__ import annotations
+
+import zoneinfo
+from typing import Any
+from uuid import uuid4
+
+import voluptuous as vol
+
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.helpers import selector
+from homeassistant.helpers.selector import SelectOptionDict
+from homeassistant.util import slugify
+
+from .const import (
+    CONF_ACTIVE,
+    CONF_CALENDAR_NAME,
+    CONF_COLOR,
+    CONF_ICON,
+    CONF_LOCATION,
+    CONF_PERSON_ID,
+    CONF_PERSON_NAME,
+    CONF_SOURCE_FILE,
+    CONF_SOURCE_ID,
+    CONF_SOURCE_TYPE,
+    CONF_SOURCE_UPDATE_INTERVAL,
+    CONF_SOURCE_URL,
+    CONF_SOURCE_USERNAME,
+    CONF_SOURCE_PASSWORD,
+    CONF_TIME_ZONE,
+    DEFAULT_COLOR,
+    DEFAULT_ICON,
+    DEFAULT_UPDATE_INTERVAL_MINUTES,
+    DOMAIN,
+    MIN_UPDATE_INTERVAL_MINUTES,
+    SOURCE_TYPE_FILE,
+    SOURCE_TYPE_URL,
+)
+from .models import EventOverride, ICSSourceConfig, ShiftTypeConfig
+from .storage import ShiftCalendarStore
+
+_TIMEZONE_OPTIONS = [
+    SelectOptionDict(value=tz, label=tz) for tz in sorted(zoneinfo.available_timezones())
+]
+
+
+def _person_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
+    defaults = defaults or {}
+    return vol.Schema(
+        {
+            vol.Required(CONF_PERSON_NAME, default=defaults.get(CONF_PERSON_NAME, "")): str,
+            vol.Required(CONF_COLOR, default=defaults.get(CONF_COLOR, DEFAULT_COLOR)): str,
+            vol.Required(CONF_ICON, default=defaults.get(CONF_ICON, DEFAULT_ICON)): selector.IconSelector(),
+            vol.Required(
+                CONF_TIME_ZONE, default=defaults.get(CONF_TIME_ZONE, "Europe/Berlin")
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=_TIMEZONE_OPTIONS, mode=selector.SelectSelectorMode.DROPDOWN)
+            ),
+            vol.Optional(CONF_LOCATION, default=defaults.get(CONF_LOCATION, "")): str,
+            vol.Optional(CONF_CALENDAR_NAME, default=defaults.get(CONF_CALENDAR_NAME, "")): str,
+            vol.Required(CONF_ACTIVE, default=defaults.get(CONF_ACTIVE, True)): selector.BooleanSelector(),
+        }
+    )
+
+
+def _source_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
+    defaults = defaults or {}
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_SOURCE_TYPE, default=defaults.get(CONF_SOURCE_TYPE, SOURCE_TYPE_URL)
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[
+                        SelectOptionDict(value=SOURCE_TYPE_URL, label="URL (HTTP/HTTPS)"),
+                        SelectOptionDict(value=SOURCE_TYPE_FILE, label="Lokale Datei"),
+                    ],
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            vol.Required(CONF_SOURCE_URL, default=defaults.get(CONF_SOURCE_URL, "")): str,
+            vol.Optional(CONF_SOURCE_USERNAME, default=defaults.get(CONF_SOURCE_USERNAME, "")): str,
+            vol.Optional(CONF_SOURCE_PASSWORD, default=""): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+            ),
+            vol.Required(
+                CONF_SOURCE_UPDATE_INTERVAL,
+                default=defaults.get(CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=MIN_UPDATE_INTERVAL_MINUTES, max=1440, step=5, unit_of_measurement="min"
+                )
+            ),
+        }
+    )
+
+
+class ShiftCalendarConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle adding a new person."""
+
+    VERSION = 1
+
+    def __init__(self) -> None:
+        self._person_data: dict[str, Any] = {}
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            person_id = slugify(user_input[CONF_PERSON_NAME])
+            if not person_id:
+                errors["base"] = "invalid_name"
+            else:
+                await self.async_set_unique_id(person_id)
+                self._abort_if_unique_id_configured()
+                self._person_data = {**user_input, CONF_PERSON_ID: person_id}
+                return await self.async_step_source()
+
+        return self.async_show_form(step_id="user", data_schema=_person_schema(), errors=errors)
+
+    async def async_step_source(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            source_type = user_input[CONF_SOURCE_TYPE]
+            value = user_input.get(CONF_SOURCE_URL, "").strip()
+            if not value:
+                errors["base"] = "invalid_source"
+            else:
+                if source_type == SOURCE_TYPE_FILE:
+                    value = user_input.get(CONF_SOURCE_FILE) or value
+
+                self._person_data["initial_source"] = {
+                    CONF_SOURCE_ID: f"source_{uuid4().hex[:8]}",
+                    CONF_SOURCE_TYPE: source_type,
+                    "value": value,
+                    "update_interval_minutes": int(
+                        user_input.get(CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES)
+                    ),
+                    CONF_SOURCE_USERNAME: user_input.get(CONF_SOURCE_USERNAME) or None,
+                    CONF_SOURCE_PASSWORD: user_input.get(CONF_SOURCE_PASSWORD) or None,
+                }
+                title = self._person_data[CONF_PERSON_NAME]
+                return self.async_create_entry(title=title, data=self._person_data)
+
+        return self.async_show_form(step_id="source", data_schema=_source_schema(), errors=errors)
+
+    @staticmethod
+    def async_get_options_flow(config_entry: ConfigEntry) -> "ShiftCalendarOptionsFlow":
+        return ShiftCalendarOptionsFlow()
+
+
+class ShiftCalendarOptionsFlow(OptionsFlow):
+    """Edit an existing person: basic settings, sources, shift types, overrides."""
+
+    async def _get_store(self) -> ShiftCalendarStore:
+        return self.hass.data[DOMAIN][self.config_entry.entry_id]["store"]
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["basic_settings", "add_source", "remove_source", "add_shift_type", "clear_overrides"],
+        )
+
+    async def async_step_basic_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            new_data = {**self.config_entry.data, **user_input}
+            self.hass.config_entries.async_update_entry(self.config_entry, data=new_data)
+            return self.async_create_entry(title="", data={})
+
+        return self.async_show_form(
+            step_id="basic_settings", data_schema=_person_schema(dict(self.config_entry.data))
+        )
+
+    async def async_step_add_source(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            value = user_input.get(CONF_SOURCE_URL, "").strip()
+            if not value:
+                errors["base"] = "invalid_source"
+            else:
+                store = await self._get_store()
+                sources = store.sources
+                sources.append(
+                    ICSSourceConfig(
+                        source_id=f"source_{uuid4().hex[:8]}",
+                        source_type=user_input[CONF_SOURCE_TYPE],
+                        value=value,
+                        update_interval_minutes=int(
+                            user_input.get(CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES)
+                        ),
+                        username=user_input.get(CONF_SOURCE_USERNAME) or None,
+                        password=user_input.get(CONF_SOURCE_PASSWORD) or None,
+                    )
+                )
+                await store.async_set_sources(sources)
+                return self.async_create_entry(title="", data={})
+
+        return self.async_show_form(step_id="add_source", data_schema=_source_schema(), errors=errors)
+
+    async def async_step_remove_source(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        store = await self._get_store()
+        sources = store.sources
+        if not sources:
+            return self.async_abort(reason="no_sources")
+
+        options = [
+            SelectOptionDict(value=source.source_id, label=f"{source.source_id} ({source.redacted_value})")
+            for source in sources
+        ]
+        if user_input is not None:
+            remove_ids = set(user_input.get("source_ids", []))
+            remaining = [source for source in sources if source.source_id not in remove_ids]
+            await store.async_set_sources(remaining)
+            return self.async_create_entry(title="", data={})
+
+        schema = vol.Schema(
+            {
+                vol.Required("source_ids"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=options, multiple=True)
+                )
+            }
+        )
+        return self.async_show_form(step_id="remove_source", data_schema=schema)
+
+    async def async_step_add_shift_type(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            shift_id = slugify(user_input["name"])
+            keywords = [kw.strip() for kw in user_input["keywords"].split(",") if kw.strip()]
+            if not shift_id or not keywords:
+                errors["base"] = "invalid_shift_type"
+            else:
+                store = await self._get_store()
+                shift_types = store.custom_shift_types
+                shift_types = [s for s in shift_types if s.id != shift_id]
+                shift_types.append(
+                    ShiftTypeConfig(
+                        id=shift_id,
+                        name=user_input["name"],
+                        keywords=keywords,
+                        icon=user_input.get("icon") or None,
+                        color=user_input.get("color") or None,
+                        default_start=user_input.get("default_start") or None,
+                        default_end=user_input.get("default_end") or None,
+                        category=user_input.get("category", "work"),
+                    )
+                )
+                await store.async_set_custom_shift_types(shift_types)
+                return self.async_create_entry(title="", data={})
+
+        schema = vol.Schema(
+            {
+                vol.Required("name"): str,
+                vol.Required("keywords"): str,
+                vol.Optional("icon", default=""): selector.IconSelector(),
+                vol.Optional("color", default=""): str,
+                vol.Optional("default_start", default=""): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.TIME)
+                ),
+                vol.Optional("default_end", default=""): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.TIME)
+                ),
+                vol.Required("category", default="work"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            SelectOptionDict(value="work", label="Arbeit"),
+                            SelectOptionDict(value="absence", label="Abwesenheit"),
+                            SelectOptionDict(value="free", label="Frei"),
+                            SelectOptionDict(value="other", label="Sonstiges"),
+                        ]
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(step_id="add_shift_type", data_schema=schema, errors=errors)
+
+    async def async_step_clear_overrides(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            if user_input.get("confirm"):
+                store = await self._get_store()
+                await store.async_clear_overrides()
+            return self.async_create_entry(title="", data={})
+
+        schema = vol.Schema({vol.Required("confirm", default=False): selector.BooleanSelector()})
+        return self.async_show_form(step_id="clear_overrides", data_schema=schema)
+

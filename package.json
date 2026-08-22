@@ -1,0 +1,16 @@
+{
+  "name": "shift-calendar-card",
+  "version": "1.0.0",
+  "description": "Lovelace card for the Shift Calendar Home Assistant integration",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/shift-calendar-card.ts --bundle --format=esm --outfile=www/shift-calendar-card.js",
+    "watch": "npm run build -- --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.23.0",
+    "typescript": "^5.5.0"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "domain": "shift_calendar",
+  "name": "Shift Calendar",
+  "codeowners": ["@JanFirlus"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/JanFirlus/ha_schichtplan",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/JanFirlus/ha_schichtplan/issues",
+  "requirements": ["icalendar>=5.0.13", "recurring-ical-events>=2.2.0"],
+  "version": "1.0.0"
+}

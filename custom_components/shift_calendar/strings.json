@@ -1,0 +1,155 @@
+{
+  "title": "Shift Calendar",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add person",
+        "description": "Set up the basic details for a new person.",
+        "data": {
+          "person_name": "Display name",
+          "color": "Color (hex)",
+          "icon": "Icon",
+          "time_zone": "Time zone",
+          "location": "Location",
+          "calendar_name": "Calendar name",
+          "active": "Active"
+        }
+      },
+      "source": {
+        "title": "ICS source",
+        "description": "Where should shift data be imported from?",
+        "data": {
+          "source_type": "Source type",
+          "url": "URL or file path",
+          "username": "Username",
+          "password": "Password",
+          "update_interval": "Update interval"
+        }
+      }
+    },
+    "error": {
+      "invalid_name": "Invalid display name.",
+      "invalid_source": "Please provide a valid URL or file path."
+    },
+    "abort": {
+      "already_configured": "This person is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Manage Shift Calendar",
+        "menu_options": {
+          "basic_settings": "Basic settings",
+          "add_source": "Add ICS source",
+          "remove_source": "Remove ICS source",
+          "add_shift_type": "Add shift type",
+          "clear_overrides": "Clear all overrides"
+        }
+      },
+      "basic_settings": {
+        "title": "Basic settings",
+        "data": {
+          "person_name": "Display name",
+          "color": "Color (hex)",
+          "icon": "Icon",
+          "time_zone": "Time zone",
+          "location": "Location",
+          "calendar_name": "Calendar name",
+          "active": "Active"
+        }
+      },
+      "add_source": {
+        "title": "Add ICS source",
+        "data": {
+          "source_type": "Source type",
+          "url": "URL or file path",
+          "username": "Username",
+          "password": "Password",
+          "update_interval": "Update interval"
+        }
+      },
+      "remove_source": {
+        "title": "Remove ICS source",
+        "data": {
+          "source_ids": "Sources to remove"
+        }
+      },
+      "add_shift_type": {
+        "title": "Add shift type",
+        "data": {
+          "name": "Name",
+          "keywords": "Keywords (comma separated)",
+          "icon": "Icon",
+          "color": "Color (hex)",
+          "default_start": "Default start time",
+          "default_end": "Default end time",
+          "category": "Category"
+        }
+      },
+      "clear_overrides": {
+        "title": "Clear all overrides",
+        "data": {
+          "confirm": "Really delete all manual adjustments?"
+        }
+      }
+    },
+    "error": {
+      "invalid_source": "Please provide a valid URL or file path.",
+      "invalid_shift_type": "Please provide a name and at least one keyword."
+    },
+    "abort": {
+      "no_sources": "This person has no configured ICS sources."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_shift": { "name": "Current shift" },
+      "next_shift": { "name": "Next shift" },
+      "next_shift_start": { "name": "Next shift start" },
+      "shift_type": { "name": "Shift type" },
+      "work_days_this_week": { "name": "Work days this week" }
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Refresh",
+      "description": "Re-fetches the ICS source(s) immediately.",
+      "fields": {
+        "person_id": { "name": "Person", "description": "Optional: only refresh this person." }
+      }
+    },
+    "import": {
+      "name": "Import",
+      "description": "Forces an immediate re-import of the ICS source(s).",
+      "fields": {
+        "person_id": { "name": "Person", "description": "Optional: only import this person." }
+      }
+    },
+    "clear_overrides": {
+      "name": "Clear overrides",
+      "description": "Removes all manual overrides for a person.",
+      "fields": {
+        "person_id": { "name": "Person", "description": "The affected person." }
+      }
+    },
+    "set_override": {
+      "name": "Set override",
+      "description": "Permanently adjusts a single imported event.",
+      "fields": {
+        "person_id": { "name": "Person", "description": "The affected person." },
+        "event_uid": { "name": "Event UID", "description": "UID of the original event from the ICS source." },
+        "recurrence_id": { "name": "Recurrence ID", "description": "Only for a single changed instance of a recurring event." },
+        "name": { "name": "Name", "description": "New display name." },
+        "shift_id": { "name": "Shift type", "description": "Shift type to assign." },
+        "start": { "name": "Start", "description": "New start time." },
+        "end": { "name": "End", "description": "New end time." },
+        "color": { "name": "Color", "description": "New color." },
+        "icon": { "name": "Icon", "description": "New icon." },
+        "category": { "name": "Category", "description": "New category." },
+        "ignored": { "name": "Ignore", "description": "Hide this event from the calendar." },
+        "label": { "name": "Label", "description": "Custom label, overrides the name." }
+      }
+    }
+  }
+}

@@ -75,7 +75,7 @@ Adding a person asks for:
 | Time zone | Used to interpret ICS times with no explicit `TZID` |
 | Location, calendar name | Optional |
 | Active | Toggle a person off without deleting their config |
-| ICS source | An HTTP(S) URL, a browser-uploaded `.ics` file ("Datei hochladen"), a local file path ("Lokaler Dateipfad"), or **"Kein Import (manueller Kalender)"** for a calendar with no ICS source at all, plus an update interval |
+| ICS source | An HTTP(S) URL, a browser-uploaded `.ics` file ("Datei hochladen"), a local file path ("Lokaler Dateipfad"), pasted plain-text schedule ("Text einfügen"), or **"Kein Import (manueller Kalender)"** for a calendar with no ICS source at all, plus an update interval |
 
 Choosing "Kein Import" creates the person's calendar entity right away
 with nothing in it — no ICS source is required to have a working
@@ -93,6 +93,9 @@ Open a person's **Configure** dialog afterwards to:
   aktualisieren"): replace a previously uploaded `.ics` with a new one
   — the calendar refreshes immediately, no need to remove and re-add
   the source,
+- **update a pasted text schedule** ("Eingefügten Schichtplan-Text
+  aktualisieren"): replace previously pasted text with a new export —
+  same idea as updating an uploaded file, just for text sources,
 - add a custom shift type (name, comma-separated keywords, icon, color,
   default start/end time, category),
 - add or remove a manual shift/event,
@@ -111,6 +114,53 @@ To update the schedule later (e.g. a new month's roster), reopen the
 person's **Configure** dialog and choose **"Hochgeladene ICS-Datei
 aktualisieren"** — pick the source and upload the new file; it replaces
 the old content and the calendar re-syncs right away.
+
+### Pasting a text schedule
+
+Some shift-planning apps only offer a plain-text/WhatsApp-style share
+function, not an ICS export — for example the Android/iOS app
+**Arbeitsschicht Kalender**, whose share output looks like this:
+
+```
+Oktober 2026
+
+1 (DON): Urlaub
+2 (FRE): Urlaub
+3 (SAM): Urlaub
+...
+31 (SAM): Freizeit
+
+Erstellt mit ARBEITSSCHICHT KALENDER
+...
+```
+
+Choosing **"Text einfügen"** as the ICS source lets you paste that
+text directly — no ICS file needed. Each `<day> (<weekday>): <shift>`
+line becomes one all-day entry for that calendar day; the month/year
+header line (`Oktober 2026`) determines the month, and unrelated lines
+(app branding, store links, blank lines) are ignored. Pasting several
+month blocks at once (each with its own header line) works too. The
+pasted text is stored in Home Assistant's Storage, same as an uploaded
+file — not on disk.
+
+If a day has both a shift and an unrelated appointment, separate them
+with `/` and each side becomes its own event instead of being merged
+into one entry:
+
+```
+4 (FRE): Vormittag / PA Treffen ab 14.30 Uhr
+```
+
+produces two separate all-day events on that day — `Vormittag` and
+`PA Treffen ab 14.30 Uhr`. The appointment text is kept as-is (no time
+is parsed out of it into a timed event); use an override
+(`shift_calendar.set_override`) afterwards if it needs a precise
+start/end time.
+
+To update the schedule later (e.g. the next month's export), reopen the
+person's **Configure** dialog and choose **"Eingefügten
+Schichtplan-Text aktualisieren"** — pick the source and paste the new
+text; it replaces the old content and the calendar re-syncs right away.
 
 ### Manual events (no ICS import)
 

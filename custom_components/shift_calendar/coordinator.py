@@ -43,6 +43,7 @@ from .const import (
     MANUAL_SOURCE_ID,
     MIN_UPDATE_INTERVAL_MINUTES,
     SOURCE_TYPE_FILE,
+    SOURCE_TYPE_TEXT,
     SOURCE_TYPE_UPLOAD,
     TRIGGER_LOOKAHEAD_DAYS,
 )
@@ -51,6 +52,7 @@ from .ics_parser import parse_ics
 from .models import EventOverride, ICSSourceConfig, ManualEvent, ShiftEvent, ShiftTypeConfig
 from .shift_detection import build_keyword_rules, detect_shift
 from .storage import ShiftCalendarStore
+from .text_schedule_parser import parse_text_schedule
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -115,10 +117,11 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
         errors: list[str] = []
 
         for source in sources:
+            parser = parse_text_schedule if source.source_type == SOURCE_TYPE_TEXT else parse_ics
             try:
                 content = await self._async_fetch_source(source)
                 raw_events = await self.hass.async_add_executor_job(
-                    parse_ics, content, window_start, window_end, self.timezone
+                    parser, content, window_start, window_end, self.timezone
                 )
             except (SourceUnavailableError, AuthenticationError, ParsingError) as err:
                 _LOGGER.warning(
@@ -227,7 +230,7 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
         return all_events
 
     async def _async_fetch_source(self, source: ICSSourceConfig) -> bytes:
-        if source.source_type == SOURCE_TYPE_UPLOAD:
+        if source.source_type in (SOURCE_TYPE_UPLOAD, SOURCE_TYPE_TEXT):
             if not source.content_b64:
                 raise SourceUnavailableError("ICS source unavailable")
             try:

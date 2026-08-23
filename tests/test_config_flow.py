@@ -206,3 +206,110 @@ async def test_update_upload_aborts_without_upload_sources(hass):
     )
     assert result["type"] == "abort"
     assert result["reason"] == "no_upload_sources"
+
+
+async def test_add_text_source_via_options_flow(hass):
+    entry = await _setup_person_entry(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "add_source"}
+    )
+    assert result["step_id"] == "add_source"
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "source_type": "text",
+            "url": "",
+            "text_content": "Oktober 2026\n\n1 (DON): Urlaub\n",
+            "username": "",
+            "password": "",
+            "update_interval": 30,
+        },
+    )
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+
+    store = hass.data[DOMAIN][entry.entry_id]["store"]
+    sources = store.sources
+    assert len(sources) == 1
+    assert sources[0].source_type == "text"
+    assert sources[0].value == "Oktober 2026"
+    assert sources[0].content_b64
+
+
+async def test_empty_text_shows_error(hass):
+    entry = await _setup_person_entry(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "add_source"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "source_type": "text",
+            "url": "",
+            "text_content": "   ",
+            "username": "",
+            "password": "",
+            "update_interval": 30,
+        },
+    )
+    assert result["type"] == "form"
+    assert result["errors"]["base"] == "invalid_text"
+
+
+async def test_update_text_replaces_content(hass):
+    entry = await _setup_person_entry(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "add_source"}
+    )
+    await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "source_type": "text",
+            "url": "",
+            "text_content": "Oktober 2026\n\n1 (DON): Urlaub\n",
+            "username": "",
+            "password": "",
+            "update_interval": 30,
+        },
+    )
+    await hass.async_block_till_done()
+
+    store = hass.data[DOMAIN][entry.entry_id]["store"]
+    source_id = store.sources[0].source_id
+    old_content_b64 = store.sources[0].content_b64
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "update_text"}
+    )
+    assert result["step_id"] == "update_text"
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {"source_id": source_id, "text_content": "Oktober 2026\n\n1 (DON): Frei\n"},
+    )
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+
+    sources = hass.data[DOMAIN][entry.entry_id]["store"].sources
+    assert len(sources) == 1
+    assert sources[0].source_id == source_id
+    assert sources[0].content_b64 != old_content_b64
+
+
+async def test_update_text_aborts_without_text_sources(hass):
+    entry = await _setup_person_entry(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "update_text"}
+    )
+    assert result["type"] == "abort"
+    assert result["reason"] == "no_text_sources"

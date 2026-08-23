@@ -22,6 +22,7 @@
           "source_type": "Quelltyp",
           "url": "URL oder Dateipfad",
           "ics_file": "ICS-Datei",
+          "text_content": "Eingefügter Schichtplan-Text",
           "username": "Benutzername",
           "password": "Passwort",
           "update_interval": "Aktualisierungsintervall"
@@ -31,7 +32,8 @@
     "error": {
       "invalid_name": "Ungültiger Anzeigename.",
       "invalid_source": "Bitte eine gültige URL oder einen Dateipfad angeben.",
-      "invalid_upload": "Bitte eine gültige ICS-Datei auswählen."
+      "invalid_upload": "Bitte eine gültige ICS-Datei auswählen.",
+      "invalid_text": "Bitte einen gültigen Schichtplan-Text einfügen."
     },
     "abort": {
       "already_configured": "Diese Person ist bereits konfiguriert."
@@ -46,6 +48,7 @@
           "add_source": "ICS-Quelle hinzufügen",
           "remove_source": "ICS-Quelle entfernen",
           "update_upload": "Hochgeladene ICS-Datei aktualisieren",
+          "update_text": "Eingefügten Schichtplan-Text aktualisieren",
           "add_shift_type": "Schichttyp hinzufügen",
           "add_manual_event": "Manuelle Schicht/Termin hinzufügen",
           "remove_manual_event": "Manuelle Schicht/Termin entfernen",
@@ -70,6 +73,7 @@
           "source_type": "Quelltyp",
           "url": "URL oder Dateipfad",
           "ics_file": "ICS-Datei",
+          "text_content": "Eingefügter Schichtplan-Text",
           "username": "Benutzername",
           "password": "Passwort",
           "update_interval": "Aktualisierungsintervall"
@@ -87,6 +91,14 @@
         "data": {
           "source_id": "Zu aktualisierende Quelle",
           "ics_file": "Neue ICS-Datei"
+        }
+      },
+      "update_text": {
+        "title": "Eingefügten Schichtplan-Text aktualisieren",
+        "description": "Ersetzt einen zuvor eingefügten Schichtplan-Text durch einen neuen; der Kalender wird sofort aktualisiert.",
+        "data": {
+          "source_id": "Zu aktualisierende Quelle",
+          "text_content": "Neuer Schichtplan-Text"
         }
       },
       "add_shift_type": {
@@ -130,12 +142,14 @@
     "error": {
       "invalid_source": "Bitte eine gültige URL oder einen Dateipfad angeben.",
       "invalid_upload": "Bitte eine gültige ICS-Datei auswählen.",
+      "invalid_text": "Bitte einen gültigen Schichtplan-Text einfügen.",
       "invalid_shift_type": "Bitte einen Namen und mindestens ein Schlüsselwort angeben.",
       "invalid_manual_event": "Bitte einen Titel sowie gültige Start-/Endzeiten angeben."
     },
     "abort": {
       "no_sources": "Für diese Person sind keine ICS-Quellen konfiguriert.",
       "no_upload_sources": "Für diese Person sind keine hochgeladenen ICS-Dateien vorhanden.",
+      "no_text_sources": "Für diese Person sind keine eingefügten Schichtplan-Texte vorhanden.",
       "no_manual_events": "Für diese Person sind keine manuellen Schichten/Termine vorhanden."
     }
   },

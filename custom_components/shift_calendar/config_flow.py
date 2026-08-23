@@ -32,6 +32,7 @@ from .const import (
     CONF_PERSON_NAME,
     CONF_SOURCE_FILE,
     CONF_SOURCE_ID,
+    CONF_SOURCE_TEXT,
     CONF_SOURCE_TYPE,
     CONF_SOURCE_UPDATE_INTERVAL,
     CONF_SOURCE_UPLOAD,
@@ -47,6 +48,7 @@ from .const import (
     MIN_UPDATE_INTERVAL_MINUTES,
     SOURCE_TYPE_FILE,
     SOURCE_TYPE_NONE,
+    SOURCE_TYPE_TEXT,
     SOURCE_TYPE_UPLOAD,
     SOURCE_TYPE_URL,
 )
@@ -75,6 +77,18 @@ def _read_uploaded_ics(hass: HomeAssistant, file_id: str) -> tuple[str, bytes]:
     blocking cleanup, so this must be called via `async_add_executor_job`."""
     with process_uploaded_file(hass, file_id) as path:
         return path.name, path.read_bytes()
+
+
+def _text_source_label(text: str) -> str:
+    """First non-empty line of a pasted schedule, used as the source's display value."""
+    for line in text.splitlines():
+        if line.strip():
+            return line.strip()[:100]
+    return "Text-Import"
+
+
+def _encode_text_content(text: str) -> str:
+    return base64.b64encode(text.encode("utf-8")).decode("ascii")
 
 
 def _person_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
@@ -108,6 +122,7 @@ def _source_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                         SelectOptionDict(value=SOURCE_TYPE_URL, label="URL (HTTP/HTTPS)"),
                         SelectOptionDict(value=SOURCE_TYPE_FILE, label="Lokaler Dateipfad"),
                         SelectOptionDict(value=SOURCE_TYPE_UPLOAD, label="Datei hochladen"),
+                        SelectOptionDict(value=SOURCE_TYPE_TEXT, label="Text einfügen"),
                         SelectOptionDict(
                             value=SOURCE_TYPE_NONE, label="Kein Import (manueller Kalender)"
                         ),
@@ -118,6 +133,9 @@ def _source_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
             vol.Optional(CONF_SOURCE_URL, default=defaults.get(CONF_SOURCE_URL, "")): str,
             vol.Optional(CONF_SOURCE_UPLOAD): selector.FileSelector(
                 selector.FileSelectorConfig(accept=".ics,text/calendar")
+            ),
+            vol.Optional(CONF_SOURCE_TEXT, default=defaults.get(CONF_SOURCE_TEXT, "")): selector.TextSelector(
+                selector.TextSelectorConfig(multiline=True)
             ),
             vol.Optional(CONF_SOURCE_USERNAME, default=defaults.get(CONF_SOURCE_USERNAME, "")): str,
             vol.Optional(CONF_SOURCE_PASSWORD, default=""): selector.TextSelector(
@@ -195,6 +213,23 @@ class ShiftCalendarConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_SOURCE_PASSWORD: None,
                         }
                         return self.async_create_entry(title=title, data=self._person_data)
+            elif source_type == SOURCE_TYPE_TEXT:
+                text = user_input.get(CONF_SOURCE_TEXT, "").strip()
+                if not text:
+                    errors["base"] = "invalid_text"
+                else:
+                    self._person_data["initial_source"] = {
+                        CONF_SOURCE_ID: f"source_{uuid4().hex[:8]}",
+                        CONF_SOURCE_TYPE: source_type,
+                        "value": _text_source_label(text),
+                        "content_b64": _encode_text_content(text),
+                        "update_interval_minutes": int(
+                            user_input.get(CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES)
+                        ),
+                        CONF_SOURCE_USERNAME: None,
+                        CONF_SOURCE_PASSWORD: None,
+                    }
+                    return self.async_create_entry(title=title, data=self._person_data)
             else:
                 value = user_input.get(CONF_SOURCE_URL, "").strip()
                 if not value:
@@ -236,6 +271,7 @@ class ShiftCalendarOptionsFlow(OptionsFlow):
                 "add_source",
                 "remove_source",
                 "update_upload",
+                "update_text",
                 "add_shift_type",
                 "add_manual_event",
                 "remove_manual_event",
@@ -288,6 +324,26 @@ class ShiftCalendarOptionsFlow(OptionsFlow):
                         )
                         await store.async_set_sources(sources)
                         return self.async_create_entry(title="", data={})
+            elif source_type == SOURCE_TYPE_TEXT:
+                text = user_input.get(CONF_SOURCE_TEXT, "").strip()
+                if not text:
+                    errors["base"] = "invalid_text"
+                else:
+                    store = await self._get_store()
+                    sources = store.sources
+                    sources.append(
+                        ICSSourceConfig(
+                            source_id=f"source_{uuid4().hex[:8]}",
+                            source_type=source_type,
+                            value=_text_source_label(text),
+                            content_b64=_encode_text_content(text),
+                            update_interval_minutes=int(
+                                user_input.get(CONF_SOURCE_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES)
+                            ),
+                        )
+                    )
+                    await store.async_set_sources(sources)
+                    return self.async_create_entry(title="", data={})
             else:
                 value = user_input.get(CONF_SOURCE_URL, "").strip()
                 if not value:
@@ -311,6 +367,50 @@ class ShiftCalendarOptionsFlow(OptionsFlow):
                     return self.async_create_entry(title="", data={})
 
         return self.async_show_form(step_id="add_source", data_schema=_source_schema(), errors=errors)
+
+    async def async_step_update_text(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Replace a previously pasted text schedule with newly pasted text."""
+        store = await self._get_store()
+        sources = store.sources
+        text_sources = [source for source in sources if source.source_type == SOURCE_TYPE_TEXT]
+        if not text_sources:
+            return self.async_abort(reason="no_text_sources")
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            text = user_input.get(CONF_SOURCE_TEXT, "").strip()
+            if not text:
+                errors["base"] = "invalid_text"
+            else:
+                source_id = user_input["source_id"]
+                sources = [
+                    replace(
+                        source,
+                        value=_text_source_label(text),
+                        content_b64=_encode_text_content(text),
+                    )
+                    if source.source_id == source_id
+                    else source
+                    for source in sources
+                ]
+                await store.async_set_sources(sources)
+                return self.async_create_entry(title="", data={})
+
+        options = [
+            SelectOptionDict(value=source.source_id, label=f"{source.source_id} ({source.redacted_value})")
+            for source in text_sources
+        ]
+        schema = vol.Schema(
+            {
+                vol.Required("source_id"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=options)
+                ),
+                vol.Required(CONF_SOURCE_TEXT): selector.TextSelector(
+                    selector.TextSelectorConfig(multiline=True)
+                ),
+            }
+        )
+        return self.async_show_form(step_id="update_text", data_schema=schema, errors=errors)
 
     async def async_step_update_upload(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Replace a previously uploaded ICS file with a newly uploaded one."""

@@ -22,6 +22,7 @@
           "source_type": "Source type",
           "url": "URL or file path",
           "ics_file": "ICS file",
+          "text_content": "Pasted schedule text",
           "username": "Username",
           "password": "Password",
           "update_interval": "Update interval"
@@ -31,7 +32,8 @@
     "error": {
       "invalid_name": "Invalid display name.",
       "invalid_source": "Please provide a valid URL or file path.",
-      "invalid_upload": "Please choose a valid ICS file."
+      "invalid_upload": "Please choose a valid ICS file.",
+      "invalid_text": "Please paste a valid schedule text."
     },
     "abort": {
       "already_configured": "This person is already configured."
@@ -46,6 +48,7 @@
           "add_source": "Add ICS source",
           "remove_source": "Remove ICS source",
           "update_upload": "Update uploaded ICS file",
+          "update_text": "Update pasted schedule text",
           "add_shift_type": "Add shift type",
           "add_manual_event": "Add manual shift/event",
           "remove_manual_event": "Remove manual shift/event",
@@ -70,6 +73,7 @@
           "source_type": "Source type",
           "url": "URL or file path",
           "ics_file": "ICS file",
+          "text_content": "Pasted schedule text",
           "username": "Username",
           "password": "Password",
           "update_interval": "Update interval"
@@ -87,6 +91,14 @@
         "data": {
           "source_id": "Source to update",
           "ics_file": "New ICS file"
+        }
+      },
+      "update_text": {
+        "title": "Update pasted schedule text",
+        "description": "Replace a previously pasted schedule text with a new one; the calendar refreshes immediately.",
+        "data": {
+          "source_id": "Source to update",
+          "text_content": "New schedule text"
         }
       },
       "add_shift_type": {
@@ -130,12 +142,14 @@
     "error": {
       "invalid_source": "Please provide a valid URL or file path.",
       "invalid_upload": "Please choose a valid ICS file.",
+      "invalid_text": "Please paste a valid schedule text.",
       "invalid_shift_type": "Please provide a name and at least one keyword.",
       "invalid_manual_event": "Please provide a title and valid start/end times."
     },
     "abort": {
       "no_sources": "This person has no configured ICS sources.",
       "no_upload_sources": "This person has no uploaded ICS sources.",
+      "no_text_sources": "This person has no pasted schedule text sources.",
       "no_manual_events": "This person has no manually entered shifts/events."
     }
   },

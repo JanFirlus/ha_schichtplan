@@ -361,7 +361,8 @@ logger:
 ## Development
 
 ```bash
-pip install -e ".[dev]"
+pip install pytest-homeassistant-custom-component   # first: pins the Home Assistant version
+pip install -e ".[dev]" -c "$(python -c 'import pathlib, homeassistant; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')"
 pytest
 ruff check .
 black --check .

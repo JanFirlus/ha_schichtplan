@@ -1,0 +1,43 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, to catch breaking Home Assistant releases without a push.
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # pip picks the newest Home Assistant release each Python supports:
+        # 3.13 stops at 2026.2.x, 3.14 gets the current release.
+        python-version: ["3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install dependencies
+        # The test plugin pins one exact Home Assistant release, so installing it
+        # first spares pip a long backtracking search. The rest is then aligned
+        # with the versions that release pins for its own dependencies.
+        run: |
+          pip install pytest-homeassistant-custom-component
+          constraints=$(python -c 'import pathlib, homeassistant; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')
+          pip install -e ".[dev]" -c "$constraints"
+      - name: Show Home Assistant version
+        run: pip show homeassistant | grep '^Version'
+      - name: Run tests
+        run: pytest

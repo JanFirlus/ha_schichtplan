@@ -17,6 +17,12 @@ dev = [
     "black>=24.0.0",
 ]
 
+[tool.setuptools]
+# Only the dev dependencies are installed from here. Registering the package in
+# an editable install adds a non-existent path to custom_components.__path__,
+# which makes Home Assistant's loader fail in tests.
+packages = []
+
 [tool.black]
 line-length = 100
 target-version = ["py313"]

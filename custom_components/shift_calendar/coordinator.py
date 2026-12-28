@@ -174,8 +174,9 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
                     icon=shift_type.icon if shift_type else None,
                 )
                 event = _apply_shift_default_times(event, shift_type)
-                override_key = f"{raw.uid}|{raw.recurrence_id or ''}"
-                event = _apply_override(event, overrides.get(override_key))
+                event = _apply_override(
+                    event, _find_override(overrides, raw.uid, raw.recurrence_id)
+                )
                 all_events.append(event)
 
         if not any_success:
@@ -335,21 +336,24 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
         return min(upcoming, key=lambda event: event.start) if upcoming else None
 
     # --- helpers used by services ---
+    # These use async_refresh() rather than async_request_refresh(): the latter
+    # is debounced, so a second change within 10 seconds would stay invisible
+    # until the cooldown has elapsed.
     async def async_set_override(self, override: EventOverride) -> None:
         await self.store.async_set_override(override)
-        await self.async_request_refresh()
+        await self.async_refresh()
 
     async def async_clear_overrides(self) -> None:
         await self.store.async_clear_overrides()
-        await self.async_request_refresh()
+        await self.async_refresh()
 
     async def async_add_manual_event(self, event: ManualEvent) -> None:
         await self.store.async_add_manual_event(event)
-        await self.async_request_refresh()
+        await self.async_refresh()
 
     async def async_remove_manual_event(self, event_id: str) -> None:
         await self.store.async_remove_manual_event(event_id)
-        await self.async_request_refresh()
+        await self.async_refresh()
 
 
 def _apply_shift_default_times(
@@ -380,6 +384,18 @@ def _apply_shift_default_times(
     event.end = new_end
     event.all_day = False
     return event
+
+
+def _find_override(
+    overrides: dict[str, EventOverride], uid: str, recurrence_id: str | None
+) -> EventOverride | None:
+    """Return the override for this exact instance, else the one for the whole UID.
+
+    recurring_ical_events sets a RECURRENCE-ID on every occurrence, even for
+    events that don't recur, so an override stored without one would never
+    match on the exact key alone.
+    """
+    return overrides.get(f"{uid}|{recurrence_id or ''}") or overrides.get(f"{uid}|")
 
 
 def _apply_override(event: ShiftEvent, override: EventOverride | None) -> ShiftEvent:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from homeassistant.components.calendar import DOMAIN as CALENDAR_DOMAIN
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -44,7 +45,9 @@ class ShiftCalendarCalendarEntity(ShiftCalendarEntity, CalendarEntity):
         super().__init__(coordinator)
         self._attr_name = f"Schichtplan {coordinator.person_name}"
         self._attr_unique_id = f"{DOMAIN}_{coordinator.person_id}_calendar"
-        self._attr_suggested_object_id = f"schichtplan_{coordinator.person_id}"
+        # The Lovelace card and /api/shift_calendar/persons rely on this exact ID.
+        # Recent Home Assistant releases would otherwise prefix the device name.
+        self.entity_id = f"{CALENDAR_DOMAIN}.schichtplan_{coordinator.person_id}"
 
     @property
     def event(self) -> CalendarEvent | None:

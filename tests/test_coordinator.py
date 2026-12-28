@@ -5,7 +5,11 @@ from datetime import datetime, timezone
 
 import pytest
 
-from custom_components.shift_calendar.coordinator import _apply_override, _apply_shift_default_times
+from custom_components.shift_calendar.coordinator import (
+    _apply_override,
+    _apply_shift_default_times,
+    _find_override,
+)
 from custom_components.shift_calendar.models import EventOverride, ShiftEvent, ShiftTypeConfig
 
 
@@ -77,3 +81,14 @@ def test_no_override_is_noop():
     event = _all_day_event()
     result = _apply_override(event, None)
     assert result is event
+
+
+def test_find_override_prefers_exact_instance_over_whole_uid():
+    recurrence_id = "2026-08-24T06:00:00+00:00"
+    whole = EventOverride(event_uid="e1", label="Whole")
+    single = EventOverride(event_uid="e1", recurrence_id=recurrence_id, label="Single")
+    overrides = {whole.key: whole, single.key: single}
+
+    assert _find_override(overrides, "e1", recurrence_id) is single
+    assert _find_override(overrides, "e1", "2026-08-25T06:00:00+00:00") is whole
+    assert _find_override(overrides, "other", recurrence_id) is None

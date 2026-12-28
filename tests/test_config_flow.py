@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
+from uuid import uuid4
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -122,7 +123,7 @@ async def test_add_upload_source_via_options_flow(hass, tmp_path):
             {
                 "source_type": "upload",
                 "url": "",
-                "ics_file": "fake-upload-id",
+                "ics_file": str(uuid4()),
                 "username": "",
                 "password": "",
                 "update_interval": 30,
@@ -157,7 +158,7 @@ async def test_update_upload_replaces_content(hass, tmp_path):
             {
                 "source_type": "upload",
                 "url": "",
-                "ics_file": "old-upload-id",
+                "ics_file": str(uuid4()),
                 "username": "",
                 "password": "",
                 "update_interval": 30,
@@ -184,7 +185,7 @@ async def test_update_upload_replaces_content(hass, tmp_path):
 
         result = await hass.config_entries.options.async_configure(
             result["flow_id"],
-            {"source_id": source_id, "ics_file": "new-upload-id"},
+            {"source_id": source_id, "ics_file": str(uuid4())},
         )
     assert result["type"] == "create_entry"
     await hass.async_block_till_done()

@@ -10,16 +10,12 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.shift_calendar.const import DOMAIN
 
+from .common import upcoming_shift_ics
+
 
 @pytest.fixture
 def ics_file(tmp_path: Path) -> Path:
-    content = (
-        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\n"
-        "BEGIN:VEVENT\r\nUID:e1@example.com\r\nDTSTAMP:20260101T000000Z\r\n"
-        "DTSTART:20260824T060000Z\r\nDTEND:20260824T140000Z\r\nSUMMARY:Frühschicht\r\n"
-        "LOCATION:Werk 1\r\nEND:VEVENT\r\n"
-        "END:VCALENDAR\r\n"
-    )
+    content = upcoming_shift_ics("e1@example.com", "Frühschicht", location="Werk 1")
     path = tmp_path / "jan.ics"
     path.write_text(content, encoding="utf-8")
     return path

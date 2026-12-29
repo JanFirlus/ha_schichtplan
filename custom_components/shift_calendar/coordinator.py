@@ -8,20 +8,13 @@ Responsibilities (see docs/architecture.md):
 """
 from __future__ import annotations
 
-import asyncio
-import base64
-import binascii
 import logging
 import zoneinfo
 from datetime import datetime, timedelta, tzinfo
-from pathlib import Path
 from typing import Any
-
-import aiohttp
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -38,25 +31,17 @@ from .const import (
     EVENT_SCHEDULE_UPDATED,
     EVENT_SHIFT_ENDED,
     EVENT_SHIFT_STARTED,
-    EVENT_WINDOW_FUTURE_DAYS,
-    EVENT_WINDOW_PAST_DAYS,
     MANUAL_SOURCE_ID,
     MIN_UPDATE_INTERVAL_MINUTES,
-    SOURCE_TYPE_FILE,
-    SOURCE_TYPE_TEXT,
-    SOURCE_TYPE_UPLOAD,
     TRIGGER_LOOKAHEAD_DAYS,
 )
 from .exceptions import AuthenticationError, ParsingError, SourceUnavailableError
-from .ics_parser import parse_ics
-from .models import EventOverride, ICSSourceConfig, ManualEvent, ShiftEvent, ShiftTypeConfig
+from .models import EventOverride, ManualEvent, ShiftEvent, ShiftTypeConfig
 from .shift_detection import build_keyword_rules, detect_shift
+from .sources import async_load_source
 from .storage import ShiftCalendarStore
-from .text_schedule_parser import parse_text_schedule
 
 _LOGGER = logging.getLogger(__name__)
-
-_REQUEST_TIMEOUT = 30
 
 
 class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
@@ -106,9 +91,6 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
     async def _async_update_data(self) -> list[ShiftEvent]:
         sources = self.store.sources
 
-        now = dt_util.utcnow()
-        window_start = now - timedelta(days=EVENT_WINDOW_PAST_DAYS)
-        window_end = now + timedelta(days=EVENT_WINDOW_FUTURE_DAYS)
         rules = self._shift_type_rules()
         overrides = self.store.overrides
 
@@ -117,12 +99,8 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
         errors: list[str] = []
 
         for source in sources:
-            parser = parse_text_schedule if source.source_type == SOURCE_TYPE_TEXT else parse_ics
             try:
-                content = await self._async_fetch_source(source)
-                raw_events = await self.hass.async_add_executor_job(
-                    parser, content, window_start, window_end, self.timezone
-                )
+                raw_events = await async_load_source(self.hass, source, self.timezone)
             except (SourceUnavailableError, AuthenticationError, ParsingError) as err:
                 _LOGGER.warning(
                     "Shift calendar source '%s' for person '%s' failed: %s",
@@ -229,42 +207,6 @@ class ShiftCalendarCoordinator(DataUpdateCoordinator[list[ShiftEvent]]):
             },
         )
         return all_events
-
-    async def _async_fetch_source(self, source: ICSSourceConfig) -> bytes:
-        if source.source_type in (SOURCE_TYPE_UPLOAD, SOURCE_TYPE_TEXT):
-            if not source.content_b64:
-                raise SourceUnavailableError("ICS source unavailable")
-            try:
-                return base64.b64decode(source.content_b64)
-            except (binascii.Error, ValueError) as err:
-                raise SourceUnavailableError("ICS source unavailable") from err
-
-        if source.source_type == SOURCE_TYPE_FILE:
-            path = Path(source.value)
-            exists = await self.hass.async_add_executor_job(path.is_file)
-            if not exists:
-                raise SourceUnavailableError("ICS source unavailable")
-            try:
-                return await self.hass.async_add_executor_job(path.read_bytes)
-            except OSError as err:
-                raise SourceUnavailableError("ICS source unavailable") from err
-
-        session = async_get_clientsession(self.hass)
-        auth = None
-        if source.username:
-            auth = aiohttp.BasicAuth(source.username, source.password or "")
-        try:
-            async with asyncio.timeout(_REQUEST_TIMEOUT):
-                async with session.get(source.value, auth=auth) as response:
-                    if response.status in (401, 403):
-                        raise AuthenticationError("Authentication failed")
-                    if response.status >= 400:
-                        raise SourceUnavailableError(f"ICS source returned HTTP {response.status}")
-                    return await response.read()
-        except TimeoutError as err:
-            raise SourceUnavailableError("Timeout while fetching ICS source") from err
-        except aiohttp.ClientError as err:
-            raise SourceUnavailableError("ICS source unavailable") from err
 
     def _fire_diff_events(
         self, previous: dict[str, ShiftEvent], new: dict[str, ShiftEvent]

@@ -30,7 +30,7 @@ card.
   keyed by the event's stable UID (+ recurrence id).
 - **Diagnostics** and **Home Assistant Storage**-backed persistence (no
   ad-hoc JSON files in `config/`).
-- **A Lovelace card** (`shift-calendar-card`) showing a colored week grid
+- **A Lovelace card** (`shift2family-card`) showing a colored week grid
   of every configured person's shifts, installable via HACS — ships from
   the companion [ha-schichtplan-card](https://github.com/JanFirlus/ha-schichtplan-card)
   repository (see below).
@@ -49,7 +49,7 @@ combined repo can't be installed as both from a single add.
    Install **Shift Calendar**, then restart Home Assistant.
 2. For the card, HACS → Frontend → ⋮ → Custom repositories → add
    `https://github.com/JanFirlus/ha-schichtplan-card` as type
-   **Dashboard**. Install **Shift Calendar Card**, then add it as a
+   **Dashboard**. Install **Shift2Family Card**, then add it as a
    Lovelace resource if it isn't picked up automatically
    (**Settings → Dashboards → ⋮ → Resources**), URL
    `/hacsfiles/ha-schichtplan-card/shift-calendar-card.js`, type
@@ -66,54 +66,39 @@ combined repo can't be installed as both from a single add.
 
 **Settings → Devices & Services → Add Integration → Shift Calendar.**
 
-Adding a person asks for:
+The setup leads through three steps:
 
-| Field | Description |
-|---|---|
-| Display name | Also used to derive the stable person ID (slug) |
-| Color / Icon | Used by the calendar/sensors and the Lovelace card |
-| Time zone | Used to interpret ICS times with no explicit `TZID` |
-| Location, calendar name | Optional |
-| Active | Toggle a person off without deleting their config |
-| ICS source | An HTTP(S) URL, a browser-uploaded `.ics` file ("Datei hochladen"), a local file path ("Lokaler Dateipfad"), pasted plain-text schedule ("Text einfügen"), or **"Kein Import (manueller Kalender)"** for a calendar with no ICS source at all, plus an update interval |
+1. **Person:** name and color. The name also gives the stable person ID (slug).
+2. **Source:** choose where the schedule comes from. Only the fields that source
+   needs are shown.
 
-Choosing "Kein Import" creates the person's calendar entity right away
-with nothing in it — no ICS source is required to have a working
-person/calendar. Shifts can then be entered directly (see "Manual
-events" below), and an ICS source can still be added later from the
-options dialog if one becomes available.
+   | Source | Use it for |
+   |---|---|
+   | Calendar link | A subscription link (`https://` or `webcal://`), optionally with login. Refreshed regularly. |
+   | Upload an ICS file | A one-time `.ics` export, replaceable later. |
+   | Paste text | Apps that only share the schedule as text, see below. |
+   | File on the server | A path Home Assistant can read, e.g. `/config/plan.ics`. Refreshed regularly. |
+   | No import | An empty calendar for shifts you enter yourself, see "Manual events". |
 
-Open a person's **Configure** dialog afterwards to:
+3. **Check:** the schedule is loaded once and summarized: number of entries,
+   period, recognized shifts and titles that match no shift type. Nothing is
+   saved until you confirm; you can go back and choose another source.
 
-- edit basic settings,
-- add/remove additional ICS sources (a person can have more than one —
-  e.g. shift plan + vacation calendar; their events are merged into one
-  calendar entity),
-- **update an uploaded ICS file** ("Hochgeladene ICS-Datei
-  aktualisieren"): replace a previously uploaded `.ics` with a new one
-  — the calendar refreshes immediately, no need to remove and re-add
-  the source,
-- **update a pasted text schedule** ("Eingefügten Schichtplan-Text
-  aktualisieren"): replace previously pasted text with a new export —
-  same idea as updating an uploaded file, just for text sources,
-- add a custom shift type (name, comma-separated keywords, icon, color,
-  default start/end time, category),
-- add or remove a manual shift/event,
-- clear all manual overrides.
+If a source cannot be used, the dialog says why (not reachable, login refused,
+web page instead of a calendar, no month line in the text, ...).
+
+Open a person's **Configure** dialog afterwards to add further sources (e.g. a
+vacation calendar, merged into the same calendar entity), upload or paste the
+next schedule, enter shifts by hand, add shift types or change the basic
+settings. The menu only lists what applies to that person, and every change is
+visible immediately.
 
 ### Uploading an ICS file
 
-Choosing **"Datei hochladen"** as the ICS source lets you pick a `.ics`
-file straight from your browser — no need for it to live at a path
-Home Assistant can read (useful when running HA in Docker, on a
-different machine than the file, etc.). The file's content is stored in
-Home Assistant's Storage alongside the rest of the person's data, not
-on disk.
-
-To update the schedule later (e.g. a new month's roster), reopen the
-person's **Configure** dialog and choose **"Hochgeladene ICS-Datei
-aktualisieren"** — pick the source and upload the new file; it replaces
-the old content and the calendar re-syncs right away.
+The file's content is stored in Home Assistant's Storage alongside the rest of
+the person's data, not on disk. For the next roster choose **Configure › Upload
+new schedule**: it replaces the old content. A file that cannot be read is
+rejected and leaves the current schedule untouched.
 
 ### Pasting a text schedule
 
@@ -134,7 +119,7 @@ Erstellt mit ARBEITSSCHICHT KALENDER
 ...
 ```
 
-Choosing **"Text einfügen"** as the ICS source lets you paste that
+Choosing **Paste text** as the source lets you paste that
 text directly — no ICS file needed. Each `<day> (<weekday>): <shift>`
 line becomes one all-day entry for that calendar day; the month/year
 header line (`Oktober 2026`) determines the month, and unrelated lines
@@ -157,16 +142,13 @@ is parsed out of it into a timed event); use an override
 (`shift_calendar.set_override`) afterwards if it needs a precise
 start/end time.
 
-To update the schedule later (e.g. the next month's export), reopen the
-person's **Configure** dialog and choose **"Eingefügten
-Schichtplan-Text aktualisieren"** — pick the source and paste the new
-text; it replaces the old content and the calendar re-syncs right away.
+For the next month's export choose **Configure › Paste new schedule text**.
 
 ### Manual events (no ICS import)
 
 A person's calendar isn't required to come from an ICS source at all —
-entries can be added directly, either through **Configure → Manuelle
-Schicht/Termin hinzufügen** or via service call:
+entries can be added directly, either through **Configure ›
+Enter a shift or event** or via service call:
 
 ```yaml
 action: shift_calendar.add_manual_event
@@ -183,8 +165,8 @@ Manual events behave exactly like imported ones — they show up in the
 calendar entity, feed the sensors, and fire the same
 `shift_calendar_shift_started`/`_ended` and `shift_calendar_event_*`
 bus events. Remove one with `shift_calendar.remove_manual_event` (needs
-the `event_id` from the response above, or picked from **Configure →
-Manuelle Schicht/Termin entfernen**). This is independent of, and can be
+the `event_id` from the response above, or picked from **Configure ›
+Remove own entries**). This is independent of, and can be
 combined with, an ICS import on the same person.
 
 ### Shift types
@@ -211,7 +193,7 @@ roll over to the next day). If the ICS event already carries explicit
 times, those always win. An event that matches no shift type is still
 kept as a plain calendar event — nothing is dropped.
 
-Add your own shift types via **Configure → Schichttyp hinzufügen**.
+Add your own shift types via **Configure › Add shift type**.
 
 ### Overrides
 
@@ -239,35 +221,11 @@ Installed from the separate
 repository (see [Installation](#installation) above). Once installed:
 
 ```yaml
-type: custom:shift-calendar-card
-title: Schichtplan
-persons:
-  - jan
-  - partner
-days: 7
-start_of_week: monday
-show_weekends: true
-show_time: true
-show_location: true
-show_shift_type: true
-show_description: false
-show_free_days: true
-show_empty_days: true
-compact: false
-hide_past_days: false
-click_action:
-  action: more-info
+type: custom:shift2family-card
 ```
 
-`persons` takes person IDs (the slug shown in **Devices & Services**),
-not entity IDs. Leave it empty to show every active person. The card has
-a visual editor (add it via the dashboard UI and click "Edit") for the
-common options; the full option set above is only available via YAML.
-
-Navigation: `<` / `Heute` / `>` step the visible window by `days`. Each
-cell's color comes from the event's shift type (fallback: the person's
-color); clicking a cell opens the person's calendar more-info dialog
-(configurable via `click_action`).
+The card finds every active person by itself. All options are described in its
+[README](https://github.com/JanFirlus/ha-schichtplan-card#configuration).
 
 ## Automation examples
 

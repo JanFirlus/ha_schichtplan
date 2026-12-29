@@ -3,37 +3,95 @@
   "config": {
     "step": {
       "user": {
-        "title": "Person hinzufügen",
-        "description": "Lege die Grunddaten für eine neue Person an.",
+        "title": "Dienstplan einrichten (1/3)",
+        "description": "Für wen ist der Plan? Jede Person bekommt einen eigenen Kalender. Weitere Angaben wie Zeitzone oder Icon findest du später unter **Konfigurieren › Grundeinstellungen**.",
         "data": {
-          "person_name": "Anzeigename",
-          "color": "Farbe (Hex)",
-          "icon": "Icon",
-          "time_zone": "Zeitzone",
-          "location": "Standort",
-          "calendar_name": "Kalendername",
-          "active": "Aktiv"
+          "person_name": "Name",
+          "color": "Farbe"
+        },
+        "data_description": {
+          "color": "Gilt für Einträge ohne erkannte Schicht."
         }
       },
       "source": {
-        "title": "ICS-Quelle",
-        "description": "Woher sollen die Schichtdaten importiert werden?",
+        "title": "Woher kommt der Plan? (2/3)",
+        "description": "Wähle, was dir dein Arbeitgeber oder deine Schicht-App bereitstellt. Im nächsten Schritt wird der Plan geprüft, gespeichert wird erst nach deiner Bestätigung.",
+        "menu_options": {
+          "source_url": "Kalender-Link (Abo)",
+          "source_upload": "ICS-Datei hochladen",
+          "source_text": "Text einfügen",
+          "source_file": "Datei auf dem Home-Assistant-Server",
+          "no_source": "Ohne Import, Schichten selbst eintragen"
+        },
+        "menu_option_descriptions": {
+          "source_url": "Aktualisiert sich von selbst. Empfohlen, wenn es einen Link gibt.",
+          "source_upload": "Einmaliger Import einer .ics-Datei, später austauschbar.",
+          "source_text": "Für Apps, die den Plan nur als Text teilen, etwa Arbeitsschicht Kalender.",
+          "source_file": "Wird regelmäßig neu gelesen, zum Beispiel /config/plan.ics.",
+          "no_source": "Leerer Kalender. Eine Quelle lässt sich jederzeit ergänzen."
+        }
+      },
+      "source_url": {
+        "title": "Kalender-Link",
+        "description": "Füge den Link zum Kalender ein. In den meisten Programmen heißt er „Kalender abonnieren“, „iCal-Adresse“ oder „ICS-Link“. Links mit webcal:// funktionieren auch.",
         "data": {
-          "source_type": "Quelltyp",
-          "url": "URL oder Dateipfad",
-          "ics_file": "ICS-Datei",
-          "text_content": "Eingefügter Schichtplan-Text",
+          "url": "Link",
           "username": "Benutzername",
           "password": "Passwort",
-          "update_interval": "Aktualisierungsintervall"
+          "update_interval": "Aktualisieren alle"
+        },
+        "data_description": {
+          "username": "Nur nötig, wenn der Link eine Anmeldung verlangt."
+        }
+      },
+      "source_upload": {
+        "title": "ICS-Datei hochladen",
+        "description": "Exportiere den Plan als .ics-Datei und wähle sie hier aus. Den nächsten Plan lädst du später unter **Konfigurieren › Neuen Plan hochladen** hoch.",
+        "data": {
+          "ics_file": "ICS-Datei"
+        }
+      },
+      "source_text": {
+        "title": "Text einfügen",
+        "description": "Füge den geteilten Plan vollständig ein. Er braucht eine Zeile mit Monat und Jahr und danach eine Zeile je Tag:\n\n```\nOktober 2026\n1 (DON): Frühschicht\n2 (FRE): Frei\n```",
+        "data": {
+          "text_content": "Schichtplan"
+        }
+      },
+      "source_file": {
+        "title": "Datei auf dem Server",
+        "description": "Vollständiger Pfad, wie Home Assistant ihn sieht. Bei Docker ist das der Pfad im Container.",
+        "data": {
+          "file_path": "Pfad",
+          "update_interval": "Aktualisieren alle"
+        }
+      },
+      "review_source": {
+        "title": "Passt das so? (3/3)",
+        "description": "**{count} Einträge** vom {first} bis {last} gefunden.\n\n**Erkannte Schichten**\n{shifts}\n\n**Ohne erkannte Schicht**\n{unknown}\n\nEinträge ohne erkannte Schicht erscheinen mit ihrem Titel im Kalender. Eigene Kürzel ordnest du später unter **Konfigurieren › Schichttyp hinzufügen** zu.",
+        "menu_options": {
+          "confirm_source": "Übernehmen",
+          "source": "Andere Quelle wählen"
+        }
+      },
+      "empty_source": {
+        "title": "Keine Einträge gefunden",
+        "description": "Die Quelle ist lesbar, enthält aber keine Einträge für den aktuellen Zeitraum. Möglicherweise ist der Plan veraltet oder noch leer.",
+        "menu_options": {
+          "source": "Andere Quelle wählen",
+          "confirm_source": "Trotzdem übernehmen"
         }
       }
     },
     "error": {
       "invalid_name": "Ungültiger Anzeigename.",
-      "invalid_source": "Bitte eine gültige URL oder einen Dateipfad angeben.",
-      "invalid_upload": "Bitte eine gültige ICS-Datei auswählen.",
-      "invalid_text": "Bitte einen gültigen Schichtplan-Text einfügen."
+      "invalid_url": "Der Link muss mit https://, http:// oder webcal:// beginnen.",
+      "cannot_connect": "Der Kalender ist nicht erreichbar. Prüfe den Link und ob Home Assistant darauf zugreifen kann.",
+      "invalid_auth": "Zugriff verweigert. Prüfe Benutzername und Passwort oder ob der Link noch gültig ist.",
+      "invalid_ics": "Das ist kein ICS-Kalender. Bei einem Link hast du vielleicht die Adresse der Webseite statt der des Kalenders kopiert.",
+      "file_not_found": "Unter diesem Pfad gibt es keine lesbare Datei.",
+      "invalid_upload": "Die Datei konnte nicht gelesen werden. Bitte wähle sie noch einmal aus.",
+      "invalid_text": "Keine Schichten gefunden. Es fehlt eine Zeile mit Monat und Jahr, zum Beispiel „Oktober 2026“, oder die Tage haben ein anderes Format."
     },
     "abort": {
       "already_configured": "Diese Person ist bereits konfiguriert."
@@ -42,24 +100,24 @@
   "options": {
     "step": {
       "init": {
-        "title": "Shift Calendar verwalten",
+        "title": "Dienstplan verwalten",
         "menu_options": {
-          "basic_settings": "Grundeinstellungen",
-          "add_source": "ICS-Quelle hinzufügen",
-          "remove_source": "ICS-Quelle entfernen",
-          "update_upload": "Hochgeladene ICS-Datei aktualisieren",
-          "update_text": "Eingefügten Schichtplan-Text aktualisieren",
+          "update_upload": "Neuen Plan hochladen",
+          "update_text": "Neuen Plan-Text einfügen",
+          "add_source": "Quelle hinzufügen",
+          "remove_source": "Quelle entfernen",
+          "add_manual_event": "Schicht oder Termin eintragen",
+          "remove_manual_event": "Eigene Einträge entfernen",
           "add_shift_type": "Schichttyp hinzufügen",
-          "add_manual_event": "Manuelle Schicht/Termin hinzufügen",
-          "remove_manual_event": "Manuelle Schicht/Termin entfernen",
-          "clear_overrides": "Alle Overrides löschen"
+          "clear_overrides": "Alle Anpassungen löschen",
+          "basic_settings": "Grundeinstellungen"
         }
       },
       "basic_settings": {
         "title": "Grundeinstellungen",
         "data": {
           "person_name": "Anzeigename",
-          "color": "Farbe (Hex)",
+          "color": "Farbe",
           "icon": "Icon",
           "time_zone": "Zeitzone",
           "location": "Standort",
@@ -68,37 +126,92 @@
         }
       },
       "add_source": {
-        "title": "ICS-Quelle hinzufügen",
+        "title": "Woher kommt der Plan?",
+        "description": "Wähle, was dir dein Arbeitgeber oder deine Schicht-App bereitstellt. Im nächsten Schritt wird der Plan geprüft, gespeichert wird erst nach deiner Bestätigung.",
+        "menu_options": {
+          "source_url": "Kalender-Link (Abo)",
+          "source_upload": "ICS-Datei hochladen",
+          "source_text": "Text einfügen",
+          "source_file": "Datei auf dem Home-Assistant-Server"
+        },
+        "menu_option_descriptions": {
+          "source_url": "Aktualisiert sich von selbst. Empfohlen, wenn es einen Link gibt.",
+          "source_upload": "Einmaliger Import einer .ics-Datei, später austauschbar.",
+          "source_text": "Für Apps, die den Plan nur als Text teilen, etwa Arbeitsschicht Kalender.",
+          "source_file": "Wird regelmäßig neu gelesen, zum Beispiel /config/plan.ics."
+        }
+      },
+      "source_url": {
+        "title": "Kalender-Link",
+        "description": "Füge den Link zum Kalender ein. In den meisten Programmen heißt er „Kalender abonnieren“, „iCal-Adresse“ oder „ICS-Link“. Links mit webcal:// funktionieren auch.",
         "data": {
-          "source_type": "Quelltyp",
-          "url": "URL oder Dateipfad",
-          "ics_file": "ICS-Datei",
-          "text_content": "Eingefügter Schichtplan-Text",
+          "url": "Link",
           "username": "Benutzername",
           "password": "Passwort",
-          "update_interval": "Aktualisierungsintervall"
+          "update_interval": "Aktualisieren alle"
+        },
+        "data_description": {
+          "username": "Nur nötig, wenn der Link eine Anmeldung verlangt."
+        }
+      },
+      "source_upload": {
+        "title": "ICS-Datei hochladen",
+        "description": "Exportiere den Plan als .ics-Datei und wähle sie hier aus. Den nächsten Plan lädst du später unter **Konfigurieren › Neuen Plan hochladen** hoch.",
+        "data": {
+          "ics_file": "ICS-Datei"
+        }
+      },
+      "source_text": {
+        "title": "Text einfügen",
+        "description": "Füge den geteilten Plan vollständig ein. Er braucht eine Zeile mit Monat und Jahr und danach eine Zeile je Tag:\n\n```\nOktober 2026\n1 (DON): Frühschicht\n2 (FRE): Frei\n```",
+        "data": {
+          "text_content": "Schichtplan"
+        }
+      },
+      "source_file": {
+        "title": "Datei auf dem Server",
+        "description": "Vollständiger Pfad, wie Home Assistant ihn sieht. Bei Docker ist das der Pfad im Container.",
+        "data": {
+          "file_path": "Pfad",
+          "update_interval": "Aktualisieren alle"
+        }
+      },
+      "review_source": {
+        "title": "Passt das so?",
+        "description": "**{count} Einträge** vom {first} bis {last} gefunden.\n\n**Erkannte Schichten**\n{shifts}\n\n**Ohne erkannte Schicht**\n{unknown}\n\nEinträge ohne erkannte Schicht erscheinen mit ihrem Titel im Kalender. Eigene Kürzel ordnest du später unter **Konfigurieren › Schichttyp hinzufügen** zu.",
+        "menu_options": {
+          "confirm_source": "Übernehmen",
+          "add_source": "Andere Quelle wählen"
+        }
+      },
+      "empty_source": {
+        "title": "Keine Einträge gefunden",
+        "description": "Die Quelle ist lesbar, enthält aber keine Einträge für den aktuellen Zeitraum. Möglicherweise ist der Plan veraltet oder noch leer.",
+        "menu_options": {
+          "add_source": "Andere Quelle wählen",
+          "confirm_source": "Trotzdem übernehmen"
         }
       },
       "remove_source": {
-        "title": "ICS-Quelle entfernen",
+        "title": "Quelle entfernen",
         "data": {
           "source_ids": "Zu entfernende Quellen"
         }
       },
       "update_upload": {
-        "title": "Hochgeladene ICS-Datei aktualisieren",
-        "description": "Ersetzt eine zuvor hochgeladene ICS-Datei durch eine neue; der Kalender wird sofort aktualisiert.",
+        "title": "Neuen Plan hochladen",
+        "description": "Ersetzt die bisherige Datei. Der Kalender wird sofort aktualisiert.",
         "data": {
-          "source_id": "Zu aktualisierende Quelle",
+          "source_id": "Bisherige Datei",
           "ics_file": "Neue ICS-Datei"
         }
       },
       "update_text": {
-        "title": "Eingefügten Schichtplan-Text aktualisieren",
-        "description": "Ersetzt einen zuvor eingefügten Schichtplan-Text durch einen neuen; der Kalender wird sofort aktualisiert.",
+        "title": "Neuen Plan-Text einfügen",
+        "description": "Ersetzt den bisherigen Text. Der Kalender wird sofort aktualisiert.",
         "data": {
-          "source_id": "Zu aktualisierende Quelle",
-          "text_content": "Neuer Schichtplan-Text"
+          "source_id": "Bisheriger Text",
+          "text_content": "Neuer Schichtplan"
         }
       },
       "add_shift_type": {
@@ -140,26 +253,34 @@
       }
     },
     "error": {
-      "invalid_source": "Bitte eine gültige URL oder einen Dateipfad angeben.",
-      "invalid_upload": "Bitte eine gültige ICS-Datei auswählen.",
-      "invalid_text": "Bitte einen gültigen Schichtplan-Text einfügen.",
+      "invalid_url": "Der Link muss mit https://, http:// oder webcal:// beginnen.",
+      "cannot_connect": "Der Kalender ist nicht erreichbar. Prüfe den Link und ob Home Assistant darauf zugreifen kann.",
+      "invalid_auth": "Zugriff verweigert. Prüfe Benutzername und Passwort oder ob der Link noch gültig ist.",
+      "invalid_ics": "Das ist kein ICS-Kalender. Bei einem Link hast du vielleicht die Adresse der Webseite statt der des Kalenders kopiert.",
+      "file_not_found": "Unter diesem Pfad gibt es keine lesbare Datei.",
+      "invalid_upload": "Die Datei konnte nicht gelesen werden. Bitte wähle sie noch einmal aus.",
+      "invalid_text": "Keine Schichten gefunden. Es fehlt eine Zeile mit Monat und Jahr, zum Beispiel „Oktober 2026“, oder die Tage haben ein anderes Format.",
       "invalid_shift_type": "Bitte einen Namen und mindestens ein Schlüsselwort angeben.",
       "invalid_manual_event": "Bitte einen Titel sowie gültige Start-/Endzeiten angeben."
-    },
-    "abort": {
-      "no_sources": "Für diese Person sind keine ICS-Quellen konfiguriert.",
-      "no_upload_sources": "Für diese Person sind keine hochgeladenen ICS-Dateien vorhanden.",
-      "no_text_sources": "Für diese Person sind keine eingefügten Schichtplan-Texte vorhanden.",
-      "no_manual_events": "Für diese Person sind keine manuellen Schichten/Termine vorhanden."
     }
   },
   "entity": {
     "sensor": {
-      "current_shift": { "name": "Aktuelle Schicht" },
-      "next_shift": { "name": "Nächste Schicht" },
-      "next_shift_start": { "name": "Nächster Schichtbeginn" },
-      "shift_type": { "name": "Schichttyp" },
-      "work_days_this_week": { "name": "Arbeitstage diese Woche" }
+      "current_shift": {
+        "name": "Aktuelle Schicht"
+      },
+      "next_shift": {
+        "name": "Nächste Schicht"
+      },
+      "next_shift_start": {
+        "name": "Nächster Schichtbeginn"
+      },
+      "shift_type": {
+        "name": "Schichttyp"
+      },
+      "work_days_this_week": {
+        "name": "Arbeitstage diese Woche"
+      }
     }
   },
   "services": {
@@ -167,63 +288,144 @@
       "name": "Aktualisieren",
       "description": "Lädt die ICS-Quelle(n) sofort neu.",
       "fields": {
-        "person_id": { "name": "Person", "description": "Optional: nur diese Person aktualisieren." }
+        "person_id": {
+          "name": "Person",
+          "description": "Optional: nur diese Person aktualisieren."
+        }
       }
     },
     "import": {
       "name": "Importieren",
       "description": "Erzwingt einen sofortigen Re-Import der ICS-Quelle(n).",
       "fields": {
-        "person_id": { "name": "Person", "description": "Optional: nur diese Person importieren." }
+        "person_id": {
+          "name": "Person",
+          "description": "Optional: nur diese Person importieren."
+        }
       }
     },
     "clear_overrides": {
       "name": "Overrides löschen",
       "description": "Löscht alle manuellen Anpassungen einer Person.",
       "fields": {
-        "person_id": { "name": "Person", "description": "Die betroffene Person." }
+        "person_id": {
+          "name": "Person",
+          "description": "Die betroffene Person."
+        }
       }
     },
     "set_override": {
       "name": "Override setzen",
       "description": "Passt ein einzelnes importiertes Ereignis dauerhaft an.",
       "fields": {
-        "person_id": { "name": "Person", "description": "Die betroffene Person." },
-        "event_uid": { "name": "Ereignis-UID", "description": "UID des Original-Events aus dem ICS." },
-        "recurrence_id": { "name": "Wiederholungs-ID", "description": "Nur bei einer einzelnen geänderten Instanz einer Serie." },
-        "name": { "name": "Name", "description": "Neuer Anzeigename." },
-        "shift_id": { "name": "Schichttyp", "description": "Zu setzender Schichttyp." },
-        "start": { "name": "Start", "description": "Neue Startzeit." },
-        "end": { "name": "Ende", "description": "Neue Endzeit." },
-        "color": { "name": "Farbe", "description": "Neue Farbe." },
-        "icon": { "name": "Icon", "description": "Neues Icon." },
-        "category": { "name": "Kategorie", "description": "Neue Kategorie." },
-        "ignored": { "name": "Ignorieren", "description": "Ereignis aus dem Kalender ausblenden." },
-        "label": { "name": "Label", "description": "Eigenes Label, überschreibt den Namen." }
+        "person_id": {
+          "name": "Person",
+          "description": "Die betroffene Person."
+        },
+        "event_uid": {
+          "name": "Ereignis-UID",
+          "description": "UID des Original-Events aus dem ICS."
+        },
+        "recurrence_id": {
+          "name": "Wiederholungs-ID",
+          "description": "Nur bei einer einzelnen geänderten Instanz einer Serie."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Neuer Anzeigename."
+        },
+        "shift_id": {
+          "name": "Schichttyp",
+          "description": "Zu setzender Schichttyp."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Neue Startzeit."
+        },
+        "end": {
+          "name": "Ende",
+          "description": "Neue Endzeit."
+        },
+        "color": {
+          "name": "Farbe",
+          "description": "Neue Farbe."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "Neues Icon."
+        },
+        "category": {
+          "name": "Kategorie",
+          "description": "Neue Kategorie."
+        },
+        "ignored": {
+          "name": "Ignorieren",
+          "description": "Ereignis aus dem Kalender ausblenden."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Eigenes Label, überschreibt den Namen."
+        }
       }
     },
     "add_manual_event": {
       "name": "Manuellen Termin hinzufügen",
       "description": "Fügt eine Schicht oder einen Termin direkt hinzu, ganz ohne ICS-Quelle.",
       "fields": {
-        "person_id": { "name": "Person", "description": "Die betroffene Person." },
-        "summary": { "name": "Titel", "description": "Titel des Termins." },
-        "start": { "name": "Start", "description": "Startzeit." },
-        "end": { "name": "Ende", "description": "Endzeit." },
-        "all_day": { "name": "Ganztägig", "description": "Ob es sich um einen ganztägigen Termin handelt." },
-        "shift_id": { "name": "Schichttyp", "description": "Zuzuweisender Schichttyp, falls zutreffend." },
-        "location": { "name": "Standort", "description": "Optionaler Standort." },
-        "description": { "name": "Beschreibung", "description": "Optionale Beschreibung." },
-        "color": { "name": "Farbe", "description": "Optionale eigene Farbe." },
-        "icon": { "name": "Icon", "description": "Optionales eigenes Icon." }
+        "person_id": {
+          "name": "Person",
+          "description": "Die betroffene Person."
+        },
+        "summary": {
+          "name": "Titel",
+          "description": "Titel des Termins."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Startzeit."
+        },
+        "end": {
+          "name": "Ende",
+          "description": "Endzeit."
+        },
+        "all_day": {
+          "name": "Ganztägig",
+          "description": "Ob es sich um einen ganztägigen Termin handelt."
+        },
+        "shift_id": {
+          "name": "Schichttyp",
+          "description": "Zuzuweisender Schichttyp, falls zutreffend."
+        },
+        "location": {
+          "name": "Standort",
+          "description": "Optionaler Standort."
+        },
+        "description": {
+          "name": "Beschreibung",
+          "description": "Optionale Beschreibung."
+        },
+        "color": {
+          "name": "Farbe",
+          "description": "Optionale eigene Farbe."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "Optionales eigenes Icon."
+        }
       }
     },
     "remove_manual_event": {
       "name": "Manuellen Termin entfernen",
       "description": "Entfernt eine manuell eingetragene Schicht oder einen Termin.",
       "fields": {
-        "person_id": { "name": "Person", "description": "Die betroffene Person." },
-        "event_id": { "name": "Termin-ID", "description": "ID des zu entfernenden manuellen Termins." }
+        "person_id": {
+          "name": "Person",
+          "description": "Die betroffene Person."
+        },
+        "event_id": {
+          "name": "Termin-ID",
+          "description": "ID des zu entfernenden manuellen Termins."
+        }
       }
     }
   }

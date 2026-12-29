@@ -7,7 +7,7 @@ from typing import Final
 DOMAIN: Final = "shift_calendar"
 PLATFORMS: Final = ["calendar", "sensor"]
 
-MANIFEST_VERSION: Final = "1.0.0"
+MANIFEST_VERSION: Final = "1.1.0"
 
 # --- Storage ---
 STORAGE_VERSION: Final = 1
@@ -25,7 +25,6 @@ CONF_ACTIVE: Final = "active"
 
 CONF_SOURCES: Final = "sources"
 CONF_SOURCE_ID: Final = "source_id"
-CONF_SOURCE_TYPE: Final = "source_type"
 CONF_SOURCE_URL: Final = "url"
 CONF_SOURCE_FILE: Final = "file_path"
 CONF_SOURCE_UPLOAD: Final = "ics_file"
@@ -41,7 +40,6 @@ SOURCE_TYPE_FILE: Final = "file"
 SOURCE_TYPE_URL: Final = "url"
 SOURCE_TYPE_UPLOAD: Final = "upload"
 SOURCE_TYPE_TEXT: Final = "text"
-SOURCE_TYPE_NONE: Final = "none"
 
 MANUAL_SOURCE_ID: Final = "manual"
 

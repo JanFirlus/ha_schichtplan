@@ -29,7 +29,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     store = ShiftCalendarStore(hass, entry.entry_id)
     await store.async_load()
 
-    initial_source = entry.data.get("initial_source")
+    # The source chosen during setup moves into the store once. Leaving it in the
+    # entry would bring it back after the user has removed it.
+    data = dict(entry.data)
+    initial_source = data.pop("initial_source", None)
     if initial_source and not store.sources:
         await store.async_set_sources(
             [
@@ -44,6 +47,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 )
             ]
         )
+
+    if initial_source:
+        hass.config_entries.async_update_entry(entry, data=data)
 
     coordinator = ShiftCalendarCoordinator(hass, entry, store)
     await coordinator.async_config_entry_first_refresh()

@@ -1,6 +1,7 @@
 {
   "domain": "shift_calendar",
   "name": "Shift2Family ICS",
+  "categories": ["productivity_information.calendars_todos"],
   "codeowners": ["@JanFirlus"],
   "config_flow": true,
   "dependencies": ["http", "file_upload"],

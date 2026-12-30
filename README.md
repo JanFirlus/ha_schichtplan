@@ -46,23 +46,27 @@ The integration was called "Shift Calendar" up to version 1.1.0. Its domain
 
 ## Installation
 
-The integration and the Lovelace card are two separate repositories —
-HACS only lets a repository be registered under one category
-(Integration, or Dashboard/Plugin) per "Custom repositories" entry, so a
-combined repo can't be installed as both from a single add.
+### Home Assistant 2026.11 or later: Marketplace
 
-### Via HACS (recommended)
+HACS is built into Home Assistant as the **Marketplace** since 2026.11.
 
-1. HACS → Integrations → ⋮ → Custom repositories → add
-   `https://github.com/JanFirlus/ha_schichtplan` as type **Integration**.
-   Install **Shift2Family ICS**, then restart Home Assistant.
-2. For the card, HACS → Frontend → ⋮ → Custom repositories → add
-   `https://github.com/JanFirlus/ha-schichtplan-card` as type
-   **Dashboard**. Install **Shift2Family Card**, then add it as a
-   Lovelace resource if it isn't picked up automatically
-   (**Settings → Dashboards → ⋮ → Resources**), URL
-   `/hacsfiles/ha-schichtplan-card/shift-calendar-card.js`, type
-   **JavaScript module**.
+[![Open in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=JanFirlus&repository=ha_schichtplan&category=integration)
+
+Or open **Settings › Marketplace › Add from link** and enter
+`https://github.com/JanFirlus/ha_schichtplan`. Home Assistant asks for a
+GitHub connection the first time. Then install **Shift2Family ICS** and restart Home Assistant
+if it asks for it.
+
+### Home Assistant 2026.10 or earlier: HACS
+
+HACS → ⋮ → Custom repositories → add `https://github.com/JanFirlus/ha_schichtplan`
+as type **Integration**, then install **Shift2Family ICS** and restart Home Assistant
+if it asks for it.
+
+### The card
+
+The [Shift2Family card](https://github.com/JanFirlus/ha-schichtplan-card#installation)
+is a repository of its own, because each repository can only hold one type.
 
 ### Manual
 
@@ -349,7 +353,7 @@ the card).
 ### Releasing
 
 Raise `version` in `manifest.json` in a pull request, merge it, then run
-**Actions → Release → Run workflow** on `main`. HACS offers the release as an update.
+**Actions → Release → Run workflow** on `main`. The Marketplace and HACS offer the release as an update.
 
 ## License
 

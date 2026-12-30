@@ -9,8 +9,8 @@ card.
 
 > **Shift2Family app:** plan shifts on your iPhone and send them to Home
 > Assistant without an ICS file. The app is **currently in testing** and not yet
-> in the App Store. It uses its own integration, "Shift2Family"; both can run
-> side by side, and the
+> in the App Store. It uses its own integration,
+> [Shift2Family](https://github.com/JanFirlus/ha-shift2family); both can run side by side, and the
 > [Shift2Family card](https://github.com/JanFirlus/ha-schichtplan-card) shows both.
 
 The integration was called "Shift Calendar" up to version 1.1.0. Its domain
@@ -345,6 +345,11 @@ behind the bigger design decisions (per-person config entries, the
 stability, the point-in-time event scheduling, the device-per-person
 model for device triggers, and the small authenticated REST view backing
 the card).
+
+### Releasing
+
+Raise `version` in `manifest.json` in a pull request, merge it, then run
+**Actions → Release → Run workflow** on `main`. HACS offers the release as an update.
 
 ## License
 

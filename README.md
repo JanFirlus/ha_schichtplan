@@ -1,4 +1,4 @@
-# Shift Calendar for Home Assistant
+# Shift2Family ICS for Home Assistant
 
 Import shift schedules from ICS/iCalendar files or URLs into Home
 Assistant — one calendar per person, automatic shift-type detection,
@@ -6,6 +6,15 @@ native HA events for automations, and a configurable Lovelace week-view
 card.
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+
+> **Shift2Family app:** plan shifts on your iPhone and send them to Home
+> Assistant without an ICS file. The app is **currently in testing** and not yet
+> in the App Store. It uses its own integration, "Shift2Family"; both can run
+> side by side, and the
+> [Shift2Family card](https://github.com/JanFirlus/ha-schichtplan-card) shows both.
+
+The integration was called "Shift Calendar" up to version 1.1.0. Its domain
+`shift_calendar`, services, events and entity IDs are unchanged.
 
 ## Features
 
@@ -46,7 +55,7 @@ combined repo can't be installed as both from a single add.
 
 1. HACS → Integrations → ⋮ → Custom repositories → add
    `https://github.com/JanFirlus/ha_schichtplan` as type **Integration**.
-   Install **Shift Calendar**, then restart Home Assistant.
+   Install **Shift2Family ICS**, then restart Home Assistant.
 2. For the card, HACS → Frontend → ⋮ → Custom repositories → add
    `https://github.com/JanFirlus/ha-schichtplan-card` as type
    **Dashboard**. Install **Shift2Family Card**, then add it as a
@@ -64,7 +73,7 @@ combined repo can't be installed as both from a single add.
 
 ## Configuration
 
-**Settings → Devices & Services → Add Integration → Shift Calendar.**
+**Settings → Devices & Services → Add Integration → Shift2Family ICS.**
 
 The setup leads through three steps:
 
@@ -298,7 +307,7 @@ actions:
   leaking the URL's credentials to the log.
 - **Data disappeared after a source outage** — it shouldn't: a failed
   fetch keeps the last successfully imported data. If entities go
-  unavailable, check **Settings → Devices & Services → Shift Calendar →
+  unavailable, check **Settings → Devices & Services → Shift2Family ICS →
   (person) → Diagnostics** for `source_status` and `parser_status`.
 - **Wrong shift detected / no shift detected** — check the keyword list
   under the person's shift types, or add an override for that specific

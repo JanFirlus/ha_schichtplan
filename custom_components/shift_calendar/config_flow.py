@@ -2,7 +2,7 @@
 
 Each person is one config entry (unique_id = person_id), so persons can
 be added, edited and removed independently through
-Settings -> Devices & Services -> Shift Calendar, with no YAML required.
+Settings -> Devices & Services -> Shift2Family ICS, with no YAML required.
 """
 from __future__ import annotations
 

@@ -7,7 +7,7 @@ from typing import Final
 DOMAIN: Final = "shift_calendar"
 PLATFORMS: Final = ["calendar", "sensor"]
 
-MANIFEST_VERSION: Final = "1.1.0"
+MANIFEST_VERSION: Final = "1.1.1"
 
 # --- Storage ---
 STORAGE_VERSION: Final = 1

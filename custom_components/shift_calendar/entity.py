@@ -13,7 +13,7 @@ from .coordinator import ShiftCalendarCoordinator
 
 
 class ShiftCalendarEntity(CoordinatorEntity[ShiftCalendarCoordinator]):
-    """Base entity for all Shift Calendar entities belonging to one person."""
+    """Base entity for all entities belonging to one person."""
 
     _attr_has_entity_name = True
 
@@ -22,7 +22,7 @@ class ShiftCalendarEntity(CoordinatorEntity[ShiftCalendarCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.person_id)},
             name=coordinator.person_name,
-            manufacturer="Shift Calendar",
+            manufacturer="Shift2Family ICS",
             model="Person",
             sw_version=MANIFEST_VERSION,
         )

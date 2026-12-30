@@ -1,6 +1,6 @@
 # Architecture
 
-This document records the non-obvious decisions behind the Shift Calendar
+This document records the non-obvious decisions behind the Shift2Family ICS
 integration, so future changes don't accidentally reverse them.
 
 ## One config entry per person
@@ -91,7 +91,7 @@ polling interval.
 
 `entity.py`'s `ShiftCalendarEntity` attaches every entity (calendar,
 sensors) to one `DeviceInfo` keyed by `person_id`. `device_trigger.py`
-uses that device to offer "Shift Calendar → shift started/ended →
+uses that device to offer "Shift2Family ICS → shift started/ended →
 [shift type]" as a native trigger in the Automation UI, by wrapping the
 generic `homeassistant.components.homeassistant.triggers.event` platform
 with the person/shift-type filter pre-filled — rather than reimplementing
